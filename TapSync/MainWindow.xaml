@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:views="using:TapSync.Views"
     Title="TapSync"
     mc:Ignorable="d">
 
@@ -103,6 +104,13 @@
 
                 <Frame x:Name="ContentFrame" />
             </NavigationView>
+
+            <!-- First-run welcome tour: dims the app and shows the guide card on top.
+                 It sits below the title bar so the window can still be moved and closed. -->
+            <Grid x:Name="OnboardingOverlay" Grid.Row="1" Visibility="Collapsed" Background="#73000000">
+                <views:OnboardingView x:Name="Onboarding" Closed="Onboarding_Closed"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
         </Grid>
     </Grid>
 </Window>

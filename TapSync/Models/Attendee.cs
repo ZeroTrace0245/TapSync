@@ -13,6 +13,7 @@ namespace TapSync.Models
         public string CheckInStatus { get; set; } = "Registered"; // Registered, CheckedIn, Departed
         public DateTime? CheckInTime { get; set; }
         public string? CredentialId { get; set; }
+        public string? CurrentZone { get; set; } // zone the attendee was last seen in while checked in
         public bool IsActive { get; set; } = true;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

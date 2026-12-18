@@ -3,24 +3,238 @@
     x:Class="TapSync.Views.AccessRulesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:TapSync.Views"
     Background="Transparent">
-    <ScrollViewer>
-        <StackPanel MaxWidth="{StaticResource PageMaxWidth}" Padding="{StaticResource PagePadding}">
-            <TextBlock Text="Access Rules" Style="{StaticResource PageHeaderTextStyle}" />
-            <TextBlock Text="Decide who can enter which zone, and when." Style="{StaticResource PageSubtitleTextStyle}" />
 
-            <Border Style="{StaticResource CardBorderStyle}" Padding="32">
-                <StackPanel HorizontalAlignment="Center" Spacing="12">
-                    <Border Width="64" Height="64" CornerRadius="32" HorizontalAlignment="Center"
-                            Background="{ThemeResource AccentFillColorDefaultBrush}">
-                        <FontIcon Glyph="&#xE72E;" FontSize="26"
-                                  Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
-                    </Border>
-                    <TextBlock Text="Coming soon" HorizontalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" />
-                    <TextBlock Text="This section is being built. Its features will appear here."
-                               HorizontalAlignment="Center" Style="{StaticResource CaptionSecondaryTextStyle}" />
-                </StackPanel>
-            </Border>
+    <Grid MaxWidth="{StaticResource PageMaxWidth}" Padding="{StaticResource PagePadding}" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="Access Rules &amp; Zones" Style="{StaticResource PageHeaderTextStyle}" />
+            <TextBlock Text="Decide who can enter each zone, through which gates, and when."
+                       Style="{StaticResource PageSubtitleTextStyle}" Margin="0" />
         </StackPanel>
-    </ScrollViewer>
+
+        <Grid Grid.Row="1" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Zone tree -->
+            <Border Style="{StaticResource CardBorderStyle}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Padding="16,12,8,8">
+                        <TextBlock Text="Zones and gates" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                        <Button HorizontalAlignment="Right" Click="AddZoneButton_Click" ToolTipService.ToolTip="Add zone"
+                                Background="Transparent" BorderThickness="0">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE710;" FontSize="12" />
+                                <TextBlock Text="Add zone" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <TreeView x:Name="ZoneTree" Grid.Row="1" SelectionMode="Single" ItemInvoked="ZoneTree_ItemInvoked">
+                        <TreeView.ItemTemplate>
+                            <DataTemplate x:DataType="TreeViewNode">
+                                <TreeViewItem>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <FontIcon Glyph="{x:Bind ((local:ZoneTreeItem)Content).Glyph}" FontSize="14" />
+                                        <TextBlock Text="{x:Bind ((local:ZoneTreeItem)Content).Name}" />
+                                        <TextBlock Text="{x:Bind ((local:ZoneTreeItem)Content).Badge}"
+                                                   Style="{StaticResource CaptionSecondaryTextStyle}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </TreeViewItem>
+                            </DataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </Grid>
+            </Border>
+
+            <!-- Zone editor -->
+            <ScrollViewer Grid.Column="1">
+                <StackPanel Spacing="12">
+                    <InfoBar x:Name="ResultInfoBar" IsOpen="False" />
+
+                    <StackPanel x:Name="NoSelectionPanel" Spacing="8" Margin="0,60" HorizontalAlignment="Center">
+                        <FontIcon Glyph="&#xE72E;" FontSize="36" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                        <TextBlock Text="Select a zone to edit its rules." Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="EditorPanel" Spacing="12" Visibility="Collapsed">
+                        <!-- Details -->
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="2*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="NameBox" Header="Zone name" />
+                                    <TextBox x:Name="DescriptionBox" Grid.Column="1" Header="Description" />
+                                </Grid>
+                                <StackPanel Spacing="6">
+                                    <Grid>
+                                        <TextBlock x:Name="OccupancyText" Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                    </Grid>
+                                    <ProgressBar x:Name="OccupancyBar" Maximum="100" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Who may enter -->
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel Spacing="12">
+                                <StackPanel>
+                                    <TextBlock Text="Who can enter" Style="{StaticResource SubtitleTextBlockStyle}" />
+                                    <TextBlock Text="Attendee categories allowed through this zone's gates"
+                                               Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ToggleButton x:Name="AllowGeneral" Content="General" Tag="General" Style="{StaticResource ChipToggleStyle}" />
+                                    <ToggleButton x:Name="AllowVip" Content="VIP" Tag="VIP" Style="{StaticResource ChipToggleStyle}" />
+                                    <ToggleButton x:Name="AllowStaff" Content="Staff" Tag="Staff" Style="{StaticResource ChipToggleStyle}" />
+                                    <ToggleButton x:Name="AllowPress" Content="Press" Tag="Press" Style="{StaticResource ChipToggleStyle}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Limits -->
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel Spacing="16">
+                                <TextBlock Text="Limits" Style="{StaticResource SubtitleTextBlockStyle}" />
+
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Maximum occupancy" />
+                                        <TextBlock Text="Gates refuse entry once this many people are inside. 0 means no limit."
+                                                   Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                    </StackPanel>
+                                    <NumberBox x:Name="MaxOccupancyBox" Grid.Column="1" Width="140" Minimum="0" Maximum="100000"
+                                               SpinButtonPlacementMode="Compact" SmallChange="10" LargeChange="50" />
+                                </Grid>
+
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Allow re-entry" />
+                                        <TextBlock Text="Let people leave and come back in on the same credential."
+                                                   Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                    </StackPanel>
+                                    <ToggleSwitch x:Name="ReentryToggle" Grid.Column="1" MinWidth="0" OnContent="On" OffContent="Off" />
+                                </Grid>
+
+                                <Grid ColumnSpacing="12" RowSpacing="12">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Opening hours" />
+                                        <TextBlock Text="Only allow entry during a daily time window, e.g. VIP lounge 6 pm to 10 pm."
+                                                   Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                    </StackPanel>
+                                    <ToggleSwitch x:Name="TimeWindowToggle" Grid.Column="1" MinWidth="0" OnContent="Limited" OffContent="All day"
+                                                  Toggled="TimeWindowToggle_Toggled" />
+                                    <StackPanel x:Name="TimeWindowPanel" Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12">
+                                        <TimePicker x:Name="OpenFromPicker" Header="Opens" MinuteIncrement="15" />
+                                        <TimePicker x:Name="OpenUntilPicker" Header="Closes" MinuteIncrement="15" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Gates -->
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel Spacing="12">
+                                <StackPanel>
+                                    <TextBlock Text="Gates" Style="{StaticResource SubtitleTextBlockStyle}" />
+                                    <TextBlock Text="NFC readers that lead into this zone" Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                </StackPanel>
+                                <ItemsControl x:Name="GatesList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Grid Margin="0,0,0,6" Padding="12,6,6,6" CornerRadius="{StaticResource ControlCornerRadius}"
+                                                  Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                    <FontIcon Glyph="&#xE8C7;" FontSize="14" />
+                                                    <TextBlock Text="{x:Bind}" />
+                                                </StackPanel>
+                                                <Button HorizontalAlignment="Right" Tag="{x:Bind}" Click="RemoveGate_Click"
+                                                        Background="Transparent" BorderThickness="0" Padding="8,4"
+                                                        ToolTipService.ToolTip="Remove gate" AutomationProperties.Name="Remove gate">
+                                                    <FontIcon Glyph="&#xE711;" FontSize="12" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="NewGateBox" PlaceholderText="New gate name, e.g. East Doors" KeyDown="NewGateBox_KeyDown" />
+                                    <Button Grid.Column="1" Content="Add gate" Click="AddGate_Click" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Save -->
+                        <Grid>
+                            <Button x:Name="DeleteZoneButton" Click="DeleteZoneButton_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                                    <TextBlock Text="Delete zone" />
+                                </StackPanel>
+                            </Button>
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                <Button Content="Discard changes" Click="DiscardButton_Click" />
+                                <Button Content="Save changes" Style="{StaticResource AccentButtonStyle}" Click="SaveButton_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Rule tester -->
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel Spacing="12">
+                                <StackPanel>
+                                    <TextBlock Text="Check access" Style="{StaticResource SubtitleTextBlockStyle}" />
+                                    <TextBlock Text="Test the saved rules: would someone in this category get in at this time?"
+                                               Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <ComboBox x:Name="TestCategoryBox" Header="Category" MinWidth="140" SelectionChanged="TestInput_Changed" />
+                                    <TimePicker x:Name="TestTimePicker" Header="Time" MinuteIncrement="15" SelectedTimeChanged="TestTimePicker_Changed" />
+                                </StackPanel>
+                                <Border x:Name="TestResultBorder" CornerRadius="{StaticResource ControlCornerRadius}" Padding="12">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <FontIcon x:Name="TestResultIcon" FontSize="16" />
+                                        <TextBlock x:Name="TestResultText" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
 </Page>

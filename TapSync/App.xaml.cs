@@ -28,6 +28,9 @@ namespace TapSync
     {
         private Window? _window;
 
+        /// <summary>The main window, so pages can navigate elsewhere or replay the welcome tour.</summary>
+        public static MainWindow? Shell { get; private set; }
+
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
         /// executed, and as such is the logical equivalent of main() or WinMain().
@@ -43,7 +46,8 @@ namespace TapSync
         /// <param name="args">Details about the launch request and process.</param>
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
-            _window = new MainWindow();
+            Shell = new MainWindow();
+            _window = Shell;
             _window.Activate();
         }
     }

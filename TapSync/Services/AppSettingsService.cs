@@ -28,6 +28,9 @@ namespace TapSync.Services
 
         /// <summary>How strongly the theme colour is layered over the picture, 0 to 1.</summary>
         public double OverlayOpacity { get; set; } = 0.4;
+
+        /// <summary>False until the welcome tour has been finished or skipped once.</summary>
+        public bool HasCompletedOnboarding { get; set; }
     }
 
     [JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
@@ -46,8 +49,14 @@ namespace TapSync.Services
 
         public static AppSettingsService Instance => _instance.Value;
 
-        public static string DataFolder { get; } = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TapSync");
+        /// <summary>
+        /// Where settings and background pictures are kept. Set the TAPSYNC_DATA_DIR environment
+        /// variable to use another folder, e.g. to test a first launch without touching real settings.
+        /// </summary>
+        public static string DataFolder { get; } =
+            Environment.GetEnvironmentVariable("TAPSYNC_DATA_DIR") is { Length: > 0 } custom
+                ? custom
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TapSync");
 
         private static string SettingsPath => Path.Combine(DataFolder, "settings.json");
         private static string BackgroundsFolder => Path.Combine(DataFolder, "Backgrounds");

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -45,6 +46,64 @@ namespace TapSync
 
             // Selecting the first item raises SelectionChanged, which performs the first navigation.
             NavView.SelectedItem = NavView.MenuItems[0];
+
+            // First launch: show the welcome tour once the window has laid out.
+            if (!_settings.Current.HasCompletedOnboarding)
+            {
+                RootGrid.Loaded += (_, _) => ShowOnboarding();
+            }
+        }
+
+        /// <summary>Shows the welcome tour from the first step (also used by Settings to replay it).</summary>
+        public void ShowOnboarding()
+        {
+            OnboardingOverlay.Visibility = Visibility.Visible;
+            Onboarding.Start();
+        }
+
+        private void Onboarding_Closed(object? sender, string? targetTag)
+        {
+            CloseOnboarding();
+            if (targetTag != null)
+            {
+                NavigateTo(targetTag);
+            }
+        }
+
+        /// <summary>Hides the tour and remembers that it has been seen.</summary>
+        private void CloseOnboarding()
+        {
+            OnboardingOverlay.Visibility = Visibility.Collapsed;
+            if (!_settings.Current.HasCompletedOnboarding)
+            {
+                _settings.Update(s => s.HasCompletedOnboarding = true);
+            }
+        }
+
+        /// <summary>
+        /// Selects the navigation item with this tag ("Settings" for the settings page).
+        /// If the welcome tour is open (a "Go there" button was used), it is closed first.
+        /// </summary>
+        public void NavigateTo(string tag)
+        {
+            if (OnboardingOverlay.Visibility == Visibility.Visible)
+            {
+                CloseOnboarding();
+            }
+
+            if (tag == "Settings")
+            {
+                NavView.SelectedItem = NavView.SettingsItem;
+                return;
+            }
+
+            var item = NavView.MenuItems
+                .OfType<NavigationViewItem>()
+                .FirstOrDefault(i => i.Tag as string == tag);
+            if (item != null)
+            {
+                NavView.SelectedItem = item;
+            }
         }
 
         /// <summary>Opens at the preferred size, shrunk to fit the screen's work area, and centred.</summary>

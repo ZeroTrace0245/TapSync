@@ -3,24 +3,193 @@
     x:Class="TapSync.Views.EventAdminPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:TapSync.Views"
     Background="Transparent">
-    <ScrollViewer>
-        <StackPanel MaxWidth="{StaticResource PageMaxWidth}" Padding="{StaticResource PagePadding}">
-            <TextBlock Text="Event Administration" Style="{StaticResource PageHeaderTextStyle}" />
-            <TextBlock Text="Create events, set dates and venues, and manage capacity." Style="{StaticResource PageSubtitleTextStyle}" />
 
-            <Border Style="{StaticResource CardBorderStyle}" Padding="32">
-                <StackPanel HorizontalAlignment="Center" Spacing="12">
-                    <Border Width="64" Height="64" CornerRadius="32" HorizontalAlignment="Center"
-                            Background="{ThemeResource AccentFillColorDefaultBrush}">
-                        <FontIcon Glyph="&#xE787;" FontSize="26"
-                                  Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+    <Page.Resources>
+        <Style x:Key="SectionExpanderStyle" TargetType="Expander">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+        </Style>
+    </Page.Resources>
+
+    <ScrollViewer>
+        <StackPanel MaxWidth="{StaticResource PageMaxWidth}" Padding="{StaticResource PagePadding}" Spacing="12">
+            <StackPanel>
+                <TextBlock Text="Event Administration" Style="{StaticResource PageHeaderTextStyle}" />
+                <TextBlock Text="Event details, schedule, capacity and the staff who run it."
+                           Style="{StaticResource PageSubtitleTextStyle}" Margin="0" />
+            </StackPanel>
+
+            <!-- Summary -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="56" Height="56" CornerRadius="28" Background="{ThemeResource AccentFillColorDefaultBrush}">
+                        <FontIcon Glyph="&#xE787;" FontSize="22" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
                     </Border>
-                    <TextBlock Text="Coming soon" HorizontalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" />
-                    <TextBlock Text="This section is being built. Its features will appear here."
-                               HorizontalAlignment="Center" Style="{StaticResource CaptionSecondaryTextStyle}" />
-                </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="SummaryName" Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <TextBlock x:Name="SummaryDetail" Style="{StaticResource CaptionSecondaryTextStyle}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <Border x:Name="SummaryStatusBadge" Style="{StaticResource BadgeBorderStyle}" HorizontalAlignment="Right">
+                            <TextBlock x:Name="SummaryStatus" />
+                        </Border>
+                        <TextBlock x:Name="SummaryCountdown" HorizontalAlignment="Right" Margin="0,4,0,0"
+                                   Style="{StaticResource CaptionSecondaryTextStyle}" />
+                    </StackPanel>
+                </Grid>
             </Border>
+
+            <InfoBar x:Name="ResultInfoBar" IsOpen="False" />
+
+            <!-- Event details -->
+            <Expander IsExpanded="True" Style="{StaticResource SectionExpanderStyle}">
+                <Expander.Header>
+                    <Grid ColumnSpacing="12" Padding="0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE946;" FontSize="18" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Event details" />
+                            <TextBlock Text="Name, venue and status" Style="{StaticResource CaptionSecondaryTextStyle}" />
+                        </StackPanel>
+                    </Grid>
+                </Expander.Header>
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="NameBox" Header="Event name" />
+                        <TextBox x:Name="VenueBox" Grid.Column="1" Header="Venue" />
+                    </Grid>
+                    <ComboBox x:Name="StatusBox" Header="Status" MinWidth="200" />
+                </StackPanel>
+            </Expander>
+
+            <!-- Schedule & capacity -->
+            <Expander IsExpanded="True" Style="{StaticResource SectionExpanderStyle}">
+                <Expander.Header>
+                    <Grid ColumnSpacing="12" Padding="0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE823;" FontSize="18" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Schedule and capacity" />
+                            <TextBlock Text="When the doors open and how many people can attend" Style="{StaticResource CaptionSecondaryTextStyle}" />
+                        </StackPanel>
+                    </Grid>
+                </Expander.Header>
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <CalendarDatePicker x:Name="StartDatePicker" Header="Starts" MinWidth="180" />
+                        <TimePicker x:Name="StartTimePicker" Header=" " MinuteIncrement="15" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <CalendarDatePicker x:Name="EndDatePicker" Header="Ends" MinWidth="180" />
+                        <TimePicker x:Name="EndTimePicker" Header=" " MinuteIncrement="15" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <NumberBox x:Name="CapacityBox" Header="Total capacity" Width="180" Minimum="1" Maximum="1000000"
+                                   SpinButtonPlacementMode="Compact" SmallChange="10" LargeChange="100" />
+                        <TextBlock x:Name="CapacityHint" VerticalAlignment="Bottom" Margin="0,0,0,8"
+                                   Style="{StaticResource CaptionSecondaryTextStyle}" />
+                    </StackPanel>
+                </StackPanel>
+            </Expander>
+
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button Content="Discard changes" Click="DiscardButton_Click" />
+                <Button Content="Save event" Style="{StaticResource AccentButtonStyle}" Click="SaveButton_Click" />
+            </StackPanel>
+
+            <!-- Staff -->
+            <Expander IsExpanded="True" Style="{StaticResource SectionExpanderStyle}">
+                <Expander.Header>
+                    <Grid ColumnSpacing="12" Padding="0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE716;" FontSize="18" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Staff accounts" />
+                            <TextBlock x:Name="StaffSummary" Style="{StaticResource CaptionSecondaryTextStyle}" />
+                        </StackPanel>
+                    </Grid>
+                </Expander.Header>
+                <StackPanel Spacing="12">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource CaptionSecondaryTextStyle}">
+                                <Run Text="Organizer" FontWeight="SemiBold" /><Run Text=": full control" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource CaptionSecondaryTextStyle}">
+                                <Run Text="Supervisor" FontWeight="SemiBold" /><Run Text=": credentials, rules, roll call" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource CaptionSecondaryTextStyle}">
+                                <Run Text="Gate Staff" FontWeight="SemiBold" /><Run Text=": scanning and roll call" />
+                            </TextBlock>
+                        </StackPanel>
+                        <Button HorizontalAlignment="Right" Style="{StaticResource AccentButtonStyle}" Click="AddStaffButton_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE8FA;" FontSize="14" />
+                                <TextBlock Text="Add staff" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <ItemsControl x:Name="StaffList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="local:StaffRow">
+                                <Grid Margin="0,0,0,8" Padding="12,10" ColumnSpacing="12" CornerRadius="{StaticResource ControlCornerRadius}"
+                                      Background="{ThemeResource ControlFillColorSecondaryBrush}" Opacity="{x:Bind RowOpacity}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <PersonPicture Width="36" Height="36" DisplayName="{x:Bind Name}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind Name}" />
+                                        <TextBlock Text="{x:Bind Email}" Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <Border Style="{StaticResource BadgeBorderStyle}" Background="{x:Bind RoleFill}">
+                                            <TextBlock Text="{x:Bind Role}" FontSize="12" />
+                                        </Border>
+                                        <TextBlock Text="{x:Bind ActiveLabel}" VerticalAlignment="Center"
+                                                   Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2">
+                                        <Button Tag="{x:Bind Id}" Click="EditStaff_Click" ToolTipService.ToolTip="Edit" AutomationProperties.Name="Edit staff member"
+                                                Background="Transparent" BorderThickness="0" Padding="8">
+                                            <FontIcon Glyph="&#xE70F;" FontSize="14" />
+                                        </Button>
+                                        <Button Tag="{x:Bind Id}" Click="DeleteStaff_Click" ToolTipService.ToolTip="Remove" AutomationProperties.Name="Remove staff member"
+                                                Background="Transparent" BorderThickness="0" Padding="8">
+                                            <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 </Page>

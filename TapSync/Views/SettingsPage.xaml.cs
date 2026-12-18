@@ -20,8 +20,20 @@ namespace TapSync.Views
         {
             InitializeComponent();
             VersionText.Text = $"Version {typeof(App).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
-            Loaded += (_, _) => LoadFromSettings();
+
+            WhatIsText.Text = GuideContent.WhatIsTapSync;
+            HowItWorksRepeater.ItemsSource = GuideContent.HowItWorks;
+            SetupStepsList.ItemsSource = GuideContent.SetupSteps;
+            EventDayList.ItemsSource = GuideContent.EventDaySteps;
+
+            Loaded += (_, _) =>
+            {
+                DemoText.Text = $"TapSync is running with {GuideContent.DemoDataSummary()}. {GuideContent.DemoDataNote}";
+                LoadFromSettings();
+            };
         }
+
+        private void ReplayTourButton_Click(object sender, RoutedEventArgs e) => App.Shell?.ShowOnboarding();
 
         private void LoadFromSettings()
         {

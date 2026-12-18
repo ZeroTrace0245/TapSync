@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="TapSync.Views.OnboardingView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:TapSync.Views"
+    KeyDown="UserControl_KeyDown">
+
+    <UserControl.Resources>
+        <!-- Each new step slides in slightly from the right and fades in -->
+        <Storyboard x:Name="StepEnterStoryboard">
+            <DoubleAnimation Storyboard.TargetName="StepHost" Storyboard.TargetProperty="Opacity"
+                             From="0" To="1" Duration="0:0:0.25" />
+            <DoubleAnimation Storyboard.TargetName="StepShift" Storyboard.TargetProperty="X"
+                             From="24" To="0" Duration="0:0:0.3">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+
+        <!-- Numbered step: circle, title and description -->
+        <DataTemplate x:Key="NumberedStepTemplate" x:DataType="local:GuideStep">
+            <Grid ColumnSpacing="14" Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource StepNumberBorderStyle}">
+                    <TextBlock Text="{x:Bind NumberText}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="{x:Bind Glyph}" FontSize="15" />
+                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <TextBlock Text="{x:Bind Description}" Style="{StaticResource CaptionSecondaryTextStyle}" FontSize="13" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- Step with a button that jumps to the page where it's done -->
+        <DataTemplate x:Key="ActionStepTemplate" x:DataType="local:GuideStep">
+            <Border Style="{StaticResource InnerRoundedBoxStyle}" Margin="0,0,0,10" Padding="14,12">
+                <Grid ColumnSpacing="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource StepNumberBorderStyle}" VerticalAlignment="Center">
+                        <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" />
+                        <TextBlock Text="{x:Bind Description}" Style="{StaticResource CaptionSecondaryTextStyle}" FontSize="13" />
+                    </StackPanel>
+                    <Button Grid.Column="2" VerticalAlignment="Center" Command="{x:Bind NavigateCommand}"
+                            Visibility="{x:Bind ActionVisibility}" AutomationProperties.Name="{x:Bind Title}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="Go there" />
+                            <FontIcon Glyph="&#xE72A;" FontSize="12" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- The tour card: highlighted, rounded, centred over the app -->
+    <Border x:Name="Card" Style="{StaticResource HighlightCardStyle}" Padding="0"
+            Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+            MaxWidth="760" MaxHeight="680" Margin="24" Translation="0,0,48">
+        <Border.Shadow>
+            <ThemeShadow />
+        </Border.Shadow>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Padding="28,18,16,0">
+                <TextBlock x:Name="StepLabel" Style="{StaticResource CaptionSecondaryTextStyle}" VerticalAlignment="Center" />
+                <HyperlinkButton x:Name="SkipButton" Content="Skip tour" HorizontalAlignment="Right" Click="SkipButton_Click" />
+            </Grid>
+
+            <!-- Steps -->
+            <ScrollViewer Grid.Row="1" Padding="28,8,28,8">
+                <Grid x:Name="StepHost">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="StepShift" />
+                    </Grid.RenderTransform>
+
+                    <!-- 1. Welcome -->
+                    <StackPanel x:Name="Step0" Spacing="16">
+                        <Border Width="72" Height="72" CornerRadius="36" HorizontalAlignment="Left"
+                                Background="{ThemeResource AccentFillColorDefaultBrush}">
+                            <FontIcon Glyph="&#xE8C7;" FontSize="32" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                        </Border>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Welcome to TapSync" Style="{StaticResource TitleLargeTextBlockStyle}" />
+                            <TextBlock Text="NFC access control and safety for live events"
+                                       Style="{StaticResource SubtitleTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <TextBlock Text="{x:Bind WhatIsTapSync}" TextWrapping="Wrap" FontSize="15" LineHeight="22" />
+                        <Border Style="{StaticResource InnerRoundedBoxStyle}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE9D9;" FontSize="20" VerticalAlignment="Top" Margin="0,2,0,0"
+                                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="You're exploring with demo data" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="DemoSummaryText" TextWrapping="Wrap" Style="{StaticResource CaptionSecondaryTextStyle}" FontSize="13" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="This short tour explains how TapSync works and how to set up your event. It takes about a minute."
+                                   Style="{StaticResource CaptionSecondaryTextStyle}" FontSize="13" />
+                    </StackPanel>
+
+                    <!-- 2. How it works -->
+                    <StackPanel x:Name="Step1" Spacing="16" Visibility="Collapsed">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="How it works" Style="{StaticResource TitleTextBlockStyle}" />
+                            <TextBlock Text="From registration to the last person leaving, in five steps."
+                                       Style="{StaticResource CaptionSecondaryTextStyle}" FontSize="13" />
+                        </StackPanel>
+                        <ItemsControl x:Name="HowItWorksList" ItemTemplate="{StaticResource NumberedStepTemplate}" />
+                    </StackPanel>
+
+                    <!-- 3. Set up -->
+                    <StackPanel x:Name="Step2" Spacing="16" Visibility="Collapsed">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Set up your event" Style="{StaticResource TitleTextBlockStyle}" />
+                            <TextBlock Text="Do these four things once, before the doors open. The demo already has an example of each, so you can look first."
+                                       Style="{StaticResource CaptionSecondaryTextStyle}" FontSize="13" />
+                        </StackPanel>
+                        <ItemsControl x:Name="SetupList" ItemTemplate="{StaticResource ActionStepTemplate}" />
+                    </StackPanel>
+
+                    <!-- 4. Event day -->
+                    <StackPanel x:Name="Step3" Spacing="16" Visibility="Collapsed">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="On the day" Style="{StaticResource TitleTextBlockStyle}" />
+                            <TextBlock Text="Once people start tapping in, these are the pages you'll keep open."
+                                       Style="{StaticResource CaptionSecondaryTextStyle}" FontSize="13" />
+                        </StackPanel>
+                        <ItemsControl x:Name="EventDayList" ItemTemplate="{StaticResource ActionStepTemplate}" />
+                    </StackPanel>
+
+                    <!-- 5. Finish -->
+                    <StackPanel x:Name="Step4" Spacing="16" Visibility="Collapsed">
+                        <Border Width="72" Height="72" CornerRadius="36" HorizontalAlignment="Left"
+                                Background="{ThemeResource AccentFillColorDefaultBrush}">
+                            <FontIcon Glyph="&#xE73E;" FontSize="32" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                        </Border>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="You're ready" Style="{StaticResource TitleTextBlockStyle}" />
+                            <TextBlock Text="Start on the dashboard and look around the demo event."
+                                       Style="{StaticResource CaptionSecondaryTextStyle}" FontSize="13" />
+                        </StackPanel>
+                        <Border Style="{StaticResource InnerRoundedBoxStyle}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE713;" FontSize="20" VerticalAlignment="Top" Margin="0,2,0,0"
+                                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="This guide stays in Settings" FontWeight="SemiBold" />
+                                    <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionSecondaryTextStyle}" FontSize="13"
+                                               Text="Open Settings any time to read the getting-started guide again or replay this tour. That's also where you choose light or dark theme and your own background picture with blur." />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- Footer -->
+            <Grid Grid.Row="2" Padding="28,14,28,20" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                <PipsPager x:Name="Pips" NumberOfPages="5" VerticalAlignment="Center"
+                           SelectedIndexChanged="Pips_SelectedIndexChanged" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button x:Name="BackButton" Content="Back" MinWidth="96" Click="BackButton_Click" />
+                    <Button x:Name="NextButton" Content="Next" MinWidth="120" Style="{StaticResource AccentButtonStyle}" Click="NextButton_Click" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

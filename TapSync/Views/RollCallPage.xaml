@@ -3,24 +3,167 @@
     x:Class="TapSync.Views.RollCallPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:TapSync.Views"
     Background="Transparent">
-    <ScrollViewer>
-        <StackPanel MaxWidth="{StaticResource PageMaxWidth}" Padding="{StaticResource PagePadding}">
-            <TextBlock Text="Emergency Roll Call" Style="{StaticResource PageHeaderTextStyle}" />
-            <TextBlock Text="See who is still inside the venue during an evacuation." Style="{StaticResource PageSubtitleTextStyle}" />
 
-            <Border Style="{StaticResource CardBorderStyle}" Padding="32">
-                <StackPanel HorizontalAlignment="Center" Spacing="12">
-                    <Border Width="64" Height="64" CornerRadius="32" HorizontalAlignment="Center"
-                            Background="{ThemeResource AccentFillColorDefaultBrush}">
-                        <FontIcon Glyph="&#xE7BA;" FontSize="26"
-                                  Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
-                    </Border>
-                    <TextBlock Text="Coming soon" HorizontalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" />
-                    <TextBlock Text="This section is being built. Its features will appear here."
-                               HorizontalAlignment="Center" Style="{StaticResource CaptionSecondaryTextStyle}" />
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+    <Grid x:Name="RootGrid">
+        <ScrollViewer>
+            <StackPanel MaxWidth="{StaticResource PageMaxWidth}" Padding="{StaticResource PagePadding}" Spacing="12">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="Emergency Roll Call" Style="{StaticResource PageHeaderTextStyle}" />
+                        <TextBlock Text="Everyone checked in, grouped by the zone they were last seen in."
+                                   Style="{StaticResource PageSubtitleTextStyle}" Margin="0" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="EmergencyToggle" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="0"
+                                  Header="High-contrast emergency mode" OnContent="On" OffContent="Off"
+                                  Toggled="EmergencyToggle_Toggled" />
+                </Grid>
+
+                <!-- Counter banner -->
+                <Border x:Name="CounterCard" Style="{StaticResource CardBorderStyle}" Padding="24,20">
+                    <Grid ColumnSpacing="24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="UnaccountedNumber" FontSize="56" FontWeight="SemiBold" LineHeight="60" />
+                            <TextBlock x:Name="UnaccountedLabel" Text="still unaccounted" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+                            <ProgressBar x:Name="AccountedBar" Maximum="100" Height="6" />
+                            <StackPanel Orientation="Horizontal" Spacing="20">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="10" Height="10" Fill="#109C10" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="AccountedText" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="10" Height="10" Fill="#DC3228" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="MissingText" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="10" Height="10" Fill="#0078D4" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="InsideText" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="8" HorizontalAlignment="Right">
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                <FontIcon Glyph="&#xE895;" FontSize="14" />
+                                <TextBlock x:Name="SyncedText" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Click="SyncButton_Click">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                                        <TextBlock Text="Sync now" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Click="ResetButton_Click" ToolTipService.ToolTip="Start a new roll call: everyone becomes unaccounted">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="&#xE777;" FontSize="14" />
+                                        <TextBlock Text="New roll call" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Grid>
+                    <SelectorBar x:Name="FilterBar" SelectionChanged="FilterBar_SelectionChanged">
+                        <SelectorBarItem Text="Everyone" Tag="All" IsSelected="True" />
+                        <SelectorBarItem Text="Unaccounted" Tag="Unaccounted" />
+                        <SelectorBarItem Text="Missing" Tag="Missing" />
+                        <SelectorBarItem Text="Accounted for" Tag="AccountedFor" />
+                    </SelectorBar>
+                    <TextBlock Text="Tip: swipe right for accounted for, left for missing (touch screens)."
+                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                               Style="{StaticResource CaptionSecondaryTextStyle}" />
+                </Grid>
+
+                <TextBlock x:Name="EmptyText" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,24"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                <!-- Groups -->
+                <ItemsControl x:Name="GroupList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:RollCallGroup">
+                            <Border Style="{StaticResource CardBorderStyle}" Padding="0" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <Grid Padding="20,14" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <FontIcon Glyph="&#xE707;" FontSize="16" />
+                                            <TextBlock Text="{x:Bind ZoneName}" Style="{StaticResource SubtitleTextBlockStyle}" />
+                                        </StackPanel>
+                                        <TextBlock Text="{x:Bind Summary}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{x:Bind People}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="local:RollCallRow">
+                                                <SwipeControl Tag="{x:Bind Id}">
+                                                    <SwipeControl.LeftItems>
+                                                        <SwipeItems Mode="Execute">
+                                                            <SwipeItem Text="Accounted for" Background="#109C10" Foreground="White"
+                                                                       BehaviorOnInvoked="Close" Invoked="SwipeAccounted_Invoked">
+                                                                <SwipeItem.IconSource><FontIconSource Glyph="&#xE73E;" /></SwipeItem.IconSource>
+                                                            </SwipeItem>
+                                                        </SwipeItems>
+                                                    </SwipeControl.LeftItems>
+                                                    <SwipeControl.RightItems>
+                                                        <SwipeItems Mode="Execute">
+                                                            <SwipeItem Text="Missing" Background="#DC3228" Foreground="White"
+                                                                       BehaviorOnInvoked="Close" Invoked="SwipeMissing_Invoked">
+                                                                <SwipeItem.IconSource><FontIconSource Glyph="&#xE7BA;" /></SwipeItem.IconSource>
+                                                            </SwipeItem>
+                                                        </SwipeItems>
+                                                    </SwipeControl.RightItems>
+
+                                                    <Grid Padding="20,10" ColumnSpacing="12" Background="Transparent">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <PersonPicture Width="40" Height="40" Initials="{x:Bind Initials}" />
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <TextBlock Text="{x:Bind Name}" FontSize="16" />
+                                                            <TextBlock Text="{x:Bind Detail}" Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                                        </StackPanel>
+                                                        <Border Grid.Column="2" Style="{StaticResource BadgeBorderStyle}" Background="{x:Bind StatusFill}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                <Ellipse Width="8" Height="8" Fill="{x:Bind StatusDot}" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{x:Bind StatusLabel}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6">
+                                                            <Button Tag="{x:Bind Id}" Click="MarkAccounted_Click" ToolTipService.ToolTip="Accounted for"
+                                                                    AutomationProperties.Name="Accounted for">
+                                                                <FontIcon Glyph="&#xE73E;" FontSize="14" Foreground="#109C10" />
+                                                            </Button>
+                                                            <Button Tag="{x:Bind Id}" Click="MarkMissing_Click" ToolTipService.ToolTip="Missing"
+                                                                    AutomationProperties.Name="Missing">
+                                                                <FontIcon Glyph="&#xE7BA;" FontSize="14" Foreground="#DC3228" />
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </SwipeControl>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </Page>

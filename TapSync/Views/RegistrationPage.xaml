@@ -3,24 +3,175 @@
     x:Class="TapSync.Views.RegistrationPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:TapSync.Views"
     Background="Transparent">
-    <ScrollViewer>
-        <StackPanel MaxWidth="{StaticResource PageMaxWidth}" Padding="{StaticResource PagePadding}">
-            <TextBlock Text="Registration" Style="{StaticResource PageHeaderTextStyle}" />
-            <TextBlock Text="Register attendees and manage their check-in status." Style="{StaticResource PageSubtitleTextStyle}" />
 
-            <Border Style="{StaticResource CardBorderStyle}" Padding="32">
-                <StackPanel HorizontalAlignment="Center" Spacing="12">
-                    <Border Width="64" Height="64" CornerRadius="32" HorizontalAlignment="Center"
-                            Background="{ThemeResource AccentFillColorDefaultBrush}">
-                        <FontIcon Glyph="&#xE8FA;" FontSize="26"
-                                  Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
-                    </Border>
-                    <TextBlock Text="Coming soon" HorizontalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" />
-                    <TextBlock Text="This section is being built. Its features will appear here."
-                               HorizontalAlignment="Center" Style="{StaticResource CaptionSecondaryTextStyle}" />
-                </StackPanel>
-            </Border>
+    <Page.Resources>
+        <!-- Column widths shared by the header row and every data row -->
+        <GridLength x:Key="ColName">2*</GridLength>
+        <GridLength x:Key="ColEmail">2.2*</GridLength>
+        <GridLength x:Key="ColCategory">110</GridLength>
+        <GridLength x:Key="ColStatus">130</GridLength>
+        <GridLength x:Key="ColTime">140</GridLength>
+        <GridLength x:Key="ColActions">88</GridLength>
+    </Page.Resources>
+
+    <Grid MaxWidth="{StaticResource PageMaxWidth}" Padding="{StaticResource PagePadding}" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="Registration" Style="{StaticResource PageHeaderTextStyle}" />
+            <TextBlock x:Name="SubtitleText" Style="{StaticResource PageSubtitleTextStyle}" Margin="0" />
         </StackPanel>
-    </ScrollViewer>
+
+        <!-- Toolbar: search, chips and actions -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="12">
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="360" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <AutoSuggestBox x:Name="SearchBox" PlaceholderText="Search by name or email" QueryIcon="Find"
+                                    TextChanged="SearchBox_TextChanged" />
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                        <Button Style="{StaticResource AccentButtonStyle}" Click="AddButton_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE8FA;" FontSize="14" />
+                                <TextBlock Text="Add attendee" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="ImportButton_Click" ToolTipService.ToolTip="Import attendees from a CSV file (Excel can save as CSV)">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE8B5;" FontSize="14" />
+                                <TextBlock Text="Import CSV" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="ExportButton_Click" ToolTipService.ToolTip="Export the attendees shown below to CSV (opens in Excel)">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xEDE1;" FontSize="14" />
+                                <TextBlock Text="Export CSV" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="Category" VerticalAlignment="Center" Margin="0,0,4,0"
+                               Style="{StaticResource CaptionSecondaryTextStyle}" />
+                    <ToggleButton x:Name="ChipGeneral" Content="General" Tag="General" Style="{StaticResource ChipToggleStyle}" Click="Chip_Click" />
+                    <ToggleButton x:Name="ChipVip" Content="VIP" Tag="VIP" Style="{StaticResource ChipToggleStyle}" Click="Chip_Click" />
+                    <ToggleButton x:Name="ChipStaff" Content="Staff" Tag="Staff" Style="{StaticResource ChipToggleStyle}" Click="Chip_Click" />
+                    <ToggleButton x:Name="ChipPress" Content="Press" Tag="Press" Style="{StaticResource ChipToggleStyle}" Click="Chip_Click" />
+
+                    <Border Width="1" Margin="10,4" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                    <TextBlock Text="Status" VerticalAlignment="Center" Margin="0,0,4,0"
+                               Style="{StaticResource CaptionSecondaryTextStyle}" />
+                    <ToggleButton x:Name="ChipCheckedIn" Content="Checked in" Tag="CheckedIn" Style="{StaticResource ChipToggleStyle}" Click="Chip_Click" />
+                    <ToggleButton x:Name="ChipRegistered" Content="Registered" Tag="Registered" Style="{StaticResource ChipToggleStyle}" Click="Chip_Click" />
+                    <ToggleButton x:Name="ChipDeparted" Content="Departed" Tag="Departed" Style="{StaticResource ChipToggleStyle}" Click="Chip_Click" />
+
+                    <HyperlinkButton x:Name="ClearFiltersButton" Content="Clear filters" Margin="8,0,0,0"
+                                     Click="ClearFiltersButton_Click" Visibility="Collapsed" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <InfoBar x:Name="ResultInfoBar" Grid.Row="2" IsOpen="False" />
+
+        <!-- Table -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Padding="16,6,16,6" ColumnSpacing="8"
+                      BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{StaticResource ColName}" />
+                        <ColumnDefinition Width="{StaticResource ColEmail}" />
+                        <ColumnDefinition Width="{StaticResource ColCategory}" />
+                        <ColumnDefinition Width="{StaticResource ColStatus}" />
+                        <ColumnDefinition Width="{StaticResource ColTime}" />
+                        <ColumnDefinition Width="{StaticResource ColActions}" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="SortName" Tag="Name" Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortButton_Click" />
+                    <Button x:Name="SortEmail" Grid.Column="1" Tag="Email" Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortButton_Click" />
+                    <Button x:Name="SortCategory" Grid.Column="2" Tag="Category" Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortButton_Click" />
+                    <Button x:Name="SortStatus" Grid.Column="3" Tag="Status" Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortButton_Click" />
+                    <Button x:Name="SortTime" Grid.Column="4" Tag="Time" Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortButton_Click" />
+                </Grid>
+
+                <ListView x:Name="AttendeeList" Grid.Row="1" SelectionMode="Single" Padding="0,4"
+                          IsDoubleTapEnabled="True" DoubleTapped="AttendeeList_DoubleTapped">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="12,0,12,0" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="local:AttendeeRow">
+                            <Grid ColumnSpacing="8" Height="52">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="{StaticResource ColName}" />
+                                    <ColumnDefinition Width="{StaticResource ColEmail}" />
+                                    <ColumnDefinition Width="{StaticResource ColCategory}" />
+                                    <ColumnDefinition Width="{StaticResource ColStatus}" />
+                                    <ColumnDefinition Width="{StaticResource ColTime}" />
+                                    <ColumnDefinition Width="{StaticResource ColActions}" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <PersonPicture Width="32" Height="32" Initials="{x:Bind Initials}" />
+                                    <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{x:Bind Email}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <Border Grid.Column="2" Style="{StaticResource BadgeBorderStyle}" Background="{x:Bind CategoryFill}">
+                                    <TextBlock Text="{x:Bind Category}" FontSize="12" />
+                                </Border>
+                                <Border Grid.Column="3" Style="{StaticResource BadgeBorderStyle}" Background="{x:Bind StatusFill}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Ellipse Width="7" Height="7" Fill="{x:Bind StatusDot}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Bind StatusLabel}" FontSize="12" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Grid.Column="4" Text="{x:Bind CheckInText}" VerticalAlignment="Center"
+                                           Style="{StaticResource CaptionSecondaryTextStyle}" />
+                                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
+                                    <Button Tag="{x:Bind Id}" Click="EditRow_Click" ToolTipService.ToolTip="Edit" AutomationProperties.Name="Edit attendee"
+                                            Background="Transparent" BorderThickness="0" Padding="8">
+                                        <FontIcon Glyph="&#xE70F;" FontSize="14" />
+                                    </Button>
+                                    <Button Tag="{x:Bind Id}" Click="DeleteRow_Click" ToolTipService.ToolTip="Delete" AutomationProperties.Name="Delete attendee"
+                                            Background="Transparent" BorderThickness="0" Padding="8">
+                                        <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <StackPanel x:Name="EmptyState" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Spacing="8" Visibility="Collapsed" Margin="0,40">
+                    <FontIcon Glyph="&#xE721;" FontSize="32" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <TextBlock Text="No attendees match your search or filters." HorizontalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
 </Page>
