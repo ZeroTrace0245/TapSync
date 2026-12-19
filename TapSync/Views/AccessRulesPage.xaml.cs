@@ -282,27 +282,8 @@ namespace TapSync.Views
         }
 
         /// <summary>Applies the zone's saved rules the same way a gate would.</summary>
-        private (bool Allowed, string Reason) Evaluate(Zone zone, string category, TimeSpan time)
-        {
-            if (!zone.AllowedCategories.Contains(category))
-            {
-                return (false, $"Denied: {zone.Name} is not open to {category} attendees.");
-            }
-
-            if (zone.HasTimeWindow && !zone.IsOpenAt(time))
-            {
-                return (false, $"Denied: {zone.Name} is only open {Format(zone.OpenFrom!.Value)}–{Format(zone.OpenUntil!.Value)}.");
-            }
-
-            int inside = _data.GetOccupancy(zone.Name);
-            if (zone.MaxOccupancy > 0 && inside >= zone.MaxOccupancy)
-            {
-                return (false, $"Denied: {zone.Name} is full ({inside} of {zone.MaxOccupancy}).");
-            }
-
-            return (true, $"Allowed: {category} attendees can enter {zone.Name} at {Format(time)}" +
-                          (zone.AllowReentry ? ", and may leave and come back." : ". Re-entry is not allowed."));
-        }
+        private (bool Allowed, string Reason) Evaluate(Zone zone, string category, TimeSpan time) =>
+            _data.EvaluateAccess(zone, category, time);
 
         private static string Format(TimeSpan time) => DateTime.Today.Add(time).ToString("t");
 

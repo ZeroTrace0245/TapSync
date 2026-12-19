@@ -454,6 +454,178 @@ namespace TapSync.Services
         public int GetOccupancy(string zoneName) =>
             _attendees.Count(a => a.CheckInStatus == "CheckedIn" && a.CurrentZone == zoneName);
 
+        /// <summary>Checked-in people per zone name, in one pass.</summary>
+        public Dictionary<string, List<Attendee>> GetPeopleByZone() =>
+            _attendees.Where(a => a.CheckInStatus == "CheckedIn" && a.CurrentZone != null)
+                      .GroupBy(a => a.CurrentZone!)
+                      .ToDictionary(g => g.Key, g => g.ToList());
+
+        /// <summary>Applies a zone's rules the same way a gate does.</summary>
+        public (bool Allowed, string Reason) EvaluateAccess(Zone zone, string category, TimeSpan time)
+        {
+            if (!zone.AllowedCategories.Contains(category))
+            {
+                return (false, $"Denied: {zone.Name} is not open to {category} attendees.");
+            }
+
+            if (zone.HasTimeWindow && !zone.IsOpenAt(time))
+            {
+                return (false, $"Denied: {zone.Name} is only open {FormatTime(zone.OpenFrom!.Value)}–{FormatTime(zone.OpenUntil!.Value)}.");
+            }
+
+            int inside = GetOccupancy(zone.Name);
+            if (zone.MaxOccupancy > 0 && inside >= zone.MaxOccupancy)
+            {
+                return (false, $"Denied: {zone.Name} is full ({inside} of {zone.MaxOccupancy}).");
+            }
+
+            return (true, $"Allowed: {category} attendees can enter {zone.Name} at {FormatTime(time)}" +
+                          (zone.AllowReentry ? ", and may leave and come back." : ". Re-entry is not allowed."));
+        }
+
+        public static string FormatTime(TimeSpan time) => DateTime.Today.Add(time).ToString("t");
+
+        // ------------------------------------------------------------ Gate taps
+
+        /// <summary>Raised for every gate tap, allowed or denied. Always raised on the caller's thread.</summary>
+        public event EventHandler<GateTap>? GateTapped;
+
+        private static readonly List<GateTap> _recentTaps = new();
+
+        /// <summary>The latest gate taps, newest first.</summary>
+        public IReadOnlyList<GateTap> RecentTaps => _recentTaps;
+
+        /// <summary>
+        /// A wristband tapped a gate into <paramref name="zone"/>. Checks the zone's rules, moves the
+        /// attendee there if allowed, and logs the tap. This is what a real reader will call.
+        /// </summary>
+        public GateTap RecordGateTap(Attendee attendee, Zone zone, string gate)
+        {
+            var (allowed, reason) = EvaluateAccess(zone, attendee.Category, DateTime.Now.TimeOfDay);
+            var from = attendee.CheckInStatus == "CheckedIn" ? attendee.CurrentZone : null;
+
+            if (allowed)
+            {
+                if (attendee.CheckInStatus != "CheckedIn")
+                {
+                    attendee.CheckInStatus = "CheckedIn";
+                    attendee.CheckInTime = DateTime.UtcNow;
+                }
+                attendee.CurrentZone = zone.Name;
+            }
+
+            return LogTap(attendee, gate, from, zone.Name, allowed ? GateTapKind.Entered : GateTapKind.Denied,
+                          allowed ? "Access granted" : reason.Replace("Denied: ", ""));
+        }
+
+        /// <summary>A wristband tapped out at an exit gate: the attendee has left the venue.</summary>
+        public GateTap RecordExit(Attendee attendee, string gate)
+        {
+            var from = attendee.CurrentZone;
+            attendee.CheckInStatus = "Departed";
+            attendee.CurrentZone = null;
+            return LogTap(attendee, gate, from, null, GateTapKind.Left, "Left the venue");
+        }
+
+        private GateTap LogTap(Attendee attendee, string gate, string? from, string? to, GateTapKind kind, string reason)
+        {
+            _accessLogs.Add(new AccessLog
+            {
+                Id = NewId("log"),
+                EventId = attendee.EventId,
+                AttendeeId = attendee.Id,
+                Gate = gate,
+                AccessTime = DateTime.UtcNow,
+                Status = kind == GateTapKind.Denied ? "Denied" : "Allowed",
+                Reason = reason
+            });
+
+            var tap = new GateTap(DateTime.Now, attendee, gate, from, to, kind, reason);
+            _recentTaps.Insert(0, tap);
+            if (_recentTaps.Count > 50) _recentTaps.RemoveAt(_recentTaps.Count - 1);
+            GateTapped?.Invoke(this, tap);
+            return tap;
+        }
+
+        // ------------------------------------------------------------ Demo crowd
+
+        public const string DemoEmailDomain = "demo.tapsync.test";
+
+        public int DemoCrowdCount => _attendees.Count(IsDemo);
+
+        private static bool IsDemo(Attendee a) => a.Email.EndsWith("@" + DemoEmailDomain, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Adds made-up attendees so the heatmap has a crowd to show. Most start inside, spread over
+        /// the zones they're allowed in that are open now; the rest are still on their way.
+        /// </summary>
+        public int AddDemoCrowd(int count)
+        {
+            string[] first = { "Ava", "Noah", "Mia", "Liam", "Zara", "Ethan", "Isla", "Arjun", "Leah", "Omar", "Nina", "Kai", "Sofia", "Ravi", "Elena", "Lucas", "Amara", "Theo", "Hana", "Dilan", "Maya", "Sam", "Tara", "Yusuf", "Chloe", "Nuwan", "Grace", "Leo", "Ishani", "Ben" };
+            string[] last = { "Perera", "Khan", "Garcia", "Chen", "Silva", "Novak", "Okafor", "Fernando", "Müller", "Rossi", "Patel", "Kim", "Dubois", "Haddad", "Jayasuriya", "Nguyen", "Larsen", "Costa", "Ito", "Walker" };
+            var now = DateTime.Now.TimeOfDay;
+            var openZones = _zones.Where(z => !z.HasTimeWindow || z.IsOpenAt(now)).ToList();
+            int start = DemoCrowdCount;
+
+            for (int i = 0; i < count; i++)
+            {
+                int roll = Random.Shared.Next(100);
+                string category = roll < 72 ? "General" : roll < 82 ? "VIP" : roll < 93 ? "Staff" : "Press";
+                var attendee = new Attendee
+                {
+                    Id = NewId("att"),
+                    EventId = GetCurrentEvent().Id,
+                    FirstName = first[Random.Shared.Next(first.Length)],
+                    LastName = last[Random.Shared.Next(last.Length)],
+                    Email = $"guest{start + i + 1:000}@{DemoEmailDomain}",
+                    Category = category,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                // Four in five are already inside, in a zone that would let them in right now.
+                var candidates = openZones.Where(z => z.AllowedCategories.Contains(category) &&
+                                                      (z.MaxOccupancy == 0 || GetOccupancy(z.Name) < z.MaxOccupancy)).ToList();
+                if (Random.Shared.Next(5) > 0 && candidates.Count > 0)
+                {
+                    attendee.CheckInStatus = "CheckedIn";
+                    attendee.CheckInTime = DateTime.UtcNow.AddMinutes(-Random.Shared.Next(5, 180));
+                    attendee.CurrentZone = PickWeighted(candidates).Name;
+                }
+
+                _attendees.Add(attendee);
+                IssueCredential(attendee, DateTime.Now, "Demo crowd");
+            }
+
+            RaiseChanged();
+            return count;
+        }
+
+        public int RemoveDemoCrowd()
+        {
+            var ids = _attendees.Where(IsDemo).Select(a => a.Id).ToHashSet();
+            _attendees.RemoveAll(a => ids.Contains(a.Id));
+            _credentials.RemoveAll(c => ids.Contains(c.AttendeeId));
+            _credentialEvents.RemoveAll(e => ids.Contains(e.AttendeeId));
+            _accessLogs.RemoveAll(l => ids.Contains(l.AttendeeId));
+            foreach (var id in ids) _rollCall.Remove(id);
+            _recentTaps.RemoveAll(t => ids.Contains(t.Attendee.Id));
+            RaiseChanged();
+            return ids.Count;
+        }
+
+        /// <summary>Bigger zones draw bigger crowds.</summary>
+        private static Zone PickWeighted(IReadOnlyList<Zone> zones)
+        {
+            double total = zones.Sum(z => Math.Max(10, z.MaxOccupancy));
+            double pick = Random.Shared.NextDouble() * total;
+            foreach (var zone in zones)
+            {
+                pick -= Math.Max(10, zone.MaxOccupancy);
+                if (pick <= 0) return zone;
+            }
+            return zones[^1];
+        }
+
         // ------------------------------------------------------------ Roll call
 
         /// <summary>Everyone currently checked in, i.e. the people who must be accounted for.</summary>

@@ -54,6 +54,26 @@ namespace TapSync.Services
 
         /// <summary>Address the home page's "Visit the TapSync Shop" button opens; null = the local test shop.</summary>
         public string? ShopUrl { get; set; }
+
+        // ---- Live heatmap ----
+
+        /// <summary>Where each zone sits on the floor plan, by zone name.</summary>
+        public Dictionary<string, ZoneLayout> ZoneLayouts { get; set; } = new();
+
+        /// <summary>A picture of the venue drawn under the zones; null shows a plain grid.</summary>
+        public string? FloorPlanImagePath { get; set; }
+
+        /// <summary>How visible the floor plan picture is, 0 to 1.</summary>
+        public double FloorPlanOpacity { get; set; } = 0.6;
+    }
+
+    /// <summary>A zone's rectangle on the floor plan, as fractions (0 to 1) of the plan's width and height.</summary>
+    public sealed class ZoneLayout
+    {
+        public double X { get; set; }
+        public double Y { get; set; }
+        public double Width { get; set; }
+        public double Height { get; set; }
     }
 
     public enum SearchEngine
@@ -142,6 +162,21 @@ namespace TapSync.Services
             File.Copy(sourcePath, destination, overwrite: true);
 
             DeleteOtherBackgrounds(keep: destination);
+            return destination;
+        }
+
+        /// <summary>Copies a floor plan picture into the app's folder and returns the copy's path.</summary>
+        public string ImportFloorPlanImage(string sourcePath)
+        {
+            var folder = Path.Combine(DataFolder, "FloorPlans");
+            Directory.CreateDirectory(folder);
+            var destination = Path.Combine(folder, $"floorplan-{DateTime.Now:yyyyMMdd-HHmmss}{Path.GetExtension(sourcePath).ToLowerInvariant()}");
+            File.Copy(sourcePath, destination, overwrite: true);
+            foreach (var file in Directory.GetFiles(folder))
+            {
+                if (string.Equals(file, destination, StringComparison.OrdinalIgnoreCase)) continue;
+                try { File.Delete(file); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
             return destination;
         }
 

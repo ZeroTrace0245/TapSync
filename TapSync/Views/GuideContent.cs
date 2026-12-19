@@ -84,7 +84,7 @@ namespace TapSync.Views
             new() { Number = 1, Glyph = "", Title = "Dashboard", TargetTag = "Dashboard",
                     Description = "Check-in progress by category and the latest gate taps." },
             new() { Number = 2, Glyph = "", Title = "Live Heatmap", TargetTag = "Map",
-                    Description = "Where people are right now, and which zones are getting crowded." },
+                    Description = "Your zones on a floor plan, coloured by how full they are, with every gate tap as it happens." },
             new() { Number = 3, Glyph = "", Title = "Emergency Roll Call", TargetTag = "RollCall",
                     Description = "Mark people accounted for or missing. Turn on high-contrast mode for use under pressure." },
         };
