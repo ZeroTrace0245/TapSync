@@ -105,6 +105,7 @@ namespace TapSync.Views
             StartupUrlBox.Text = s.BrowserStartupUrl ?? "";
             StartupUrlPanel.Visibility = s.BrowserStartup == BrowserStartup.CustomPage ? Visibility.Visible : Visibility.Collapsed;
             HomeButtonToggle.IsOn = s.BrowserShowHomeButton;
+            ShopUrlBox.Text = BrowserService.ShopUrl;
             EngineVersionText.Text = BrowserService.EngineVersion() is { } version ? $"Version {version}" : "Not installed";
 
             _loading = false;
@@ -152,6 +153,38 @@ namespace TapSync.Views
             StartupUrlBox.Text = url;
             _settings.Update(s => s.BrowserStartupUrl = url);
             ShowBrowserMessage(InfoBarSeverity.Success, "Start page saved. It opens the next time TapSync starts.");
+        }
+
+        private void ShopUrlBox_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+        {
+            if (e.Key == Windows.System.VirtualKey.Enter)
+            {
+                SaveShopUrl();
+                e.Handled = true;
+            }
+        }
+
+        private void SaveShopUrl_Click(object sender, RoutedEventArgs e) => SaveShopUrl();
+
+        private void SaveShopUrl()
+        {
+            if (!BrowserService.TryNormalizeAddress(ShopUrlBox.Text, out var url) ||
+                !url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                ShowBrowserMessage(InfoBarSeverity.Warning, "That doesn't look like a web address. Try something like https://shop.example.com.");
+                return;
+            }
+
+            ShopUrlBox.Text = url;
+            _settings.Update(s => s.ShopUrl = url == BrowserService.DefaultShopUrl ? null : url);
+            ShowBrowserMessage(InfoBarSeverity.Success, "Shop address saved. The home page's Shop buttons now open it.");
+        }
+
+        private void ResetShopUrl_Click(object sender, RoutedEventArgs e)
+        {
+            _settings.Update(s => s.ShopUrl = null);
+            ShopUrlBox.Text = BrowserService.DefaultShopUrl;
+            ShowBrowserMessage(InfoBarSeverity.Success, "The Shop buttons open the shop on this computer again.");
         }
 
         private void HomeButtonToggle_Toggled(object sender, RoutedEventArgs e)

@@ -1,0 +1,86 @@
+@page
+@model TapSync.Shop.Pages.IndexModel
+
+<section class="hero">
+    <div class="hero-text">
+        <p class="eyebrow">Official TapSync hardware</p>
+        <h1>Everything your gates need,<br /><span class="gradient">tested with TapSync.</span></h1>
+        <p class="lead">Readers, encoders, wristbands and cards that work with the TapSync app straight out of the box. Plug in, tap, done.</p>
+        <div class="hero-actions">
+            <a asp-page="/Products/Index" class="btn btn-primary btn-large">Shop all products</a>
+            <a asp-page="/Products/Details" asp-route-slug="event-starter-kit" class="btn btn-large">See the starter kit</a>
+        </div>
+        <ul class="perks">
+            <li>Free shipping over $200</li>
+            <li>Every product works with TapSync</li>
+            <li>2-year hardware warranty</li>
+        </ul>
+    </div>
+    <div class="hero-art">
+        <img src="~/img/shop-hero.svg" alt="A TapSync gate reader, a wristband, an NFC card and a handheld scanner" />
+    </div>
+</section>
+
+<section class="section">
+    <h2>Shop by category</h2>
+    <div class="categories">
+        @foreach (var (category, image, blurb) in new[]
+        {
+            (Categories.Readers, "gate-reader.svg", "Gate, network and handheld"),
+            (Categories.Encoders, "desk-encoder.svg", "Write credentials at the desk"),
+            (Categories.Wristbands, "silicone-band.svg", "Silicone, fabric and paper"),
+            (Categories.Cards, "pvc-card.svg", "Blank and custom-printed"),
+            (Categories.Tags, "key-fob.svg", "Fobs for staff and crew"),
+            (Categories.Kits, "starter-kit.svg", "Everything in one box"),
+        })
+        {
+            <a class="category" asp-page="/Products/Index" asp-route-category="@Categories.Slug(category)">
+                <img src="~/img/products/@image" alt="" />
+                <span><strong>@category</strong><span class="muted small">@blurb</span></span>
+            </a>
+        }
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-head">
+        <h2>Popular right now</h2>
+        <a asp-page="/Products/Index">View all</a>
+    </div>
+    <div class="product-grid">
+        @foreach (var product in Model.Featured)
+        {
+            <partial name="_ProductCard" model="product" />
+        }
+    </div>
+</section>
+
+@if (Model.Kit != null)
+{
+    <section class="section">
+        <div class="kit-banner">
+            <div>
+                <p class="eyebrow">@Model.Kit.Badge</p>
+                <h2>@Model.Kit.Name</h2>
+                <p>@Model.Kit.Description</p>
+                <div class="hero-actions">
+                    <form method="post" asp-page="/Cart" asp-page-handler="Add">
+                        <input type="hidden" name="productId" value="@Model.Kit.Id" />
+                        <button type="submit" class="btn btn-primary btn-large">Add to cart · @Money.Format(Model.Kit.PriceCents)</button>
+                    </form>
+                    <a asp-page="/Products/Details" asp-route-slug="@Model.Kit.Slug" class="btn btn-large">What's in the box</a>
+                </div>
+            </div>
+            <img src="~/img/products/@Model.Kit.Image" alt="" />
+        </div>
+    </section>
+}
+
+<section class="section">
+    <div class="why">
+        <div><span class="why-icon">⚡</span><h3>Plug and play</h3><p class="muted">TapSync finds our readers automatically. No drivers, no setup.</p></div>
+        <div><span class="why-icon">🛡</span><h3>Secure chips</h3><p class="muted">NTAG and MIFARE chips with unique IDs that are hard to copy.</p></div>
+        <div><span class="why-icon">♻</span><h3>Reusable</h3><p class="muted">Silicone bands and PVC cards can be re-encoded for your next event.</p></div>
+        <div><span class="why-icon">💬</span><h3>Event-day help</h3><p class="muted">Talk to a person who knows TapSync, even on a Saturday night.</p></div>
+    </div>
+</section>

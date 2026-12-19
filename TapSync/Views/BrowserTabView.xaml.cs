@@ -23,7 +23,7 @@ namespace TapSync.Views
         private readonly string _initialUrl;
         private bool _isLoading;
         private bool _closed;
-        private SearchEngine _engine;
+        private string _homeUrl;
 
         /// <summary>Page title for the tab header.</summary>
         public event EventHandler<string>? TitleChanged;
@@ -41,7 +41,7 @@ namespace TapSync.Views
         {
             InitializeComponent();
             _initialUrl = url ?? BrowserService.HomeUrl;
-            _engine = _settings.Current.SearchEngine;
+            _homeUrl = BrowserService.HomeUrl;
 
             ApplySettings();
             _settings.SettingsChanged += Settings_Changed;
@@ -333,11 +333,11 @@ namespace TapSync.Views
         {
             ApplySettings();
 
-            // The home page shows the search engine's name, so reload it if that changed.
-            var engine = _settings.Current.SearchEngine;
-            if (engine != _engine)
+            // The home page shows the search engine's name and links to the shop, so reload it if either changed.
+            var homeUrl = BrowserService.HomeUrl;
+            if (homeUrl != _homeUrl)
             {
-                _engine = engine;
+                _homeUrl = homeUrl;
                 if (IsHomePage && Web.CoreWebView2 != null) GoHome();
             }
         }

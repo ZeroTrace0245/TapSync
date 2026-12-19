@@ -1,0 +1,56 @@
+@page "/orders/{number}"
+@model TapSync.Shop.Pages.Orders.DetailsModel
+@{
+    var o = Model.Order;
+    ViewData["Title"] = $"Order {o.Number}";
+}
+
+<section class="page">
+    @if (Model.JustPlaced)
+    {
+        <div class="placed">
+            <img src="~/img/order-placed.svg" alt="" width="160" />
+            <div>
+                <h1>Thanks, your order is in!</h1>
+                <p class="muted">Order <strong>@o.Number</strong> is saved. In this test shop nothing is charged or shipped. When payments go live, you'll pay here and get a confirmation email.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <nav class="crumbs"><a asp-page="/Orders/Index">Your orders</a> › <span>@o.Number</span></nav>
+        <h1>Order @o.Number</h1>
+    }
+
+    <div class="cart">
+        <div class="panel">
+            <div class="panel-head">
+                <h2>Items</h2>
+                <span class="status status-@o.Status.ToLowerInvariant().Replace(' ', '-')">@o.Status</span>
+            </div>
+            @foreach (var line in o.Lines)
+            {
+                <div class="sum-row"><span>@line.Quantity × @line.ProductName</span><span>@Money.Format(line.LineTotalCents)</span></div>
+            }
+            <div class="sum-row"><span>Subtotal</span><span>@Money.Format(o.SubtotalCents)</span></div>
+            <div class="sum-row"><span>Shipping</span><span>@(o.ShippingCents == 0 ? "Free" : Money.Format(o.ShippingCents))</span></div>
+            <div class="sum-row total"><span>Total</span><span>@Money.Format(o.TotalCents)</span></div>
+        </div>
+
+        <aside class="summary">
+            <h2>Ship to</h2>
+            <p>
+                @o.FullName<br />
+                @if (!string.IsNullOrEmpty(o.Organisation)) { @o.Organisation<br /> }
+                @o.AddressLine<br />
+                @o.City @o.PostalCode<br />
+                @o.Country<br />
+                <span class="muted">@o.Phone</span>
+            </p>
+            @if (!string.IsNullOrEmpty(o.Notes)) { <p class="muted small">Notes: @o.Notes</p> }
+            <p class="muted small">Placed @o.CreatedUtc.ToLocalTime().ToString("d MMMM yyyy, HH:mm")</p>
+        </aside>
+    </div>
+
+    <a asp-page="/Products/Index" class="btn">Continue shopping</a>
+</section>

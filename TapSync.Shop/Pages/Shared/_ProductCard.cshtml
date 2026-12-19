@@ -1,0 +1,23 @@
+@model Product
+<article class="product-card">
+    <a asp-page="/Products/Details" asp-route-slug="@Model.Slug" class="product-media">
+        <img src="~/img/products/@Model.Image" alt="" loading="lazy" />
+        @if (Model.Badge != null) { <span class="badge">@Model.Badge</span> }
+    </a>
+    <div class="product-body">
+        <span class="eyebrow">@Model.Category</span>
+        <h3><a asp-page="/Products/Details" asp-route-slug="@Model.Slug">@Model.Name</a></h3>
+        <p class="muted small">@Model.Summary</p>
+        <div class="product-foot">
+            <div>
+                <strong class="price">@Money.Format(Model.PriceCents)</strong>
+                @if (Model.PackSize != "") { <span class="muted small">@Model.PackSize</span> }
+            </div>
+            <form method="post" asp-page="/Cart" asp-page-handler="Add">
+                <input type="hidden" name="productId" value="@Model.Id" />
+                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                <button type="submit" class="btn btn-small btn-primary" aria-label="Add @Model.Name to cart">Add to cart</button>
+            </form>
+        </div>
+    </div>
+</article>

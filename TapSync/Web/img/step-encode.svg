@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140">
+  <defs>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#22d3ee" stop-opacity=".55"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="120" cy="70" r="62" fill="#10b981" opacity=".1"/>
+  <!-- encoder pad -->
+  <path d="M40 104l80-30 80 30-80 30z" fill="#1e293b"/>
+  <path d="M54 102l66-24 66 24-66 24z" fill="#334155"/>
+  <ellipse cx="120" cy="102" rx="50" ry="18" fill="url(#glow)"/>
+  <ellipse cx="120" cy="102" rx="32" ry="11" fill="none" stroke="#22d3ee" stroke-width="2.5"/>
+  <!-- band hovering -->
+  <ellipse cx="120" cy="62" rx="40" ry="16" fill="none" stroke="url(#band)" stroke-width="12"/>
+  <rect x="106" y="40" width="28" height="16" rx="6" fill="#4338ca"/>
+  <circle cx="120" cy="48" r="3.5" fill="#c7d2fe"/>
+  <!-- waves -->
+  <g fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round">
+    <path d="M100 86q20 8 40 0" opacity=".9"/><path d="M92 92q28 12 56 0" opacity=".5"/>
+  </g>
+  <!-- done -->
+  <circle cx="190" cy="34" r="16" fill="#10b981"/>
+  <path d="M182 34l6 6 11-11" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

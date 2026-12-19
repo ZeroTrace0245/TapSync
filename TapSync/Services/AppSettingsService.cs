@@ -51,6 +51,9 @@ namespace TapSync.Services
 
         /// <summary>Addresses of the tabs open last time, for "Continue where you left off".</summary>
         public List<string> BrowserLastTabs { get; set; } = new();
+
+        /// <summary>Address the home page's "Visit the TapSync Shop" button opens; null = the local test shop.</summary>
+        public string? ShopUrl { get; set; }
     }
 
     public enum SearchEngine

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 320">
+  <defs>
+    <linearGradient id="bag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
+    <linearGradient id="bagSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3730a3"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient>
+    <linearGradient id="reader" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818cf8"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ec4899"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+    <linearGradient id="band2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset=".6" stop-color="#4f46e5"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+  </defs>
+
+  <ellipse cx="230" cy="296" rx="170" ry="16" fill="#0f172a" opacity=".16"/>
+  <g fill="#818cf8" opacity=".5"><circle cx="40" cy="70" r="5"/><circle cx="420" cy="50" r="4"/><circle cx="430" cy="240" r="6"/><circle cx="30" cy="230" r="3"/></g>
+  <g fill="#f59e0b"><path d="M70 120l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M392 120l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g>
+
+  <!-- shopping bag -->
+  <path d="M176 92c0-30 24-50 54-50s54 20 54 50" fill="none" stroke="#3730a3" stroke-width="10" stroke-linecap="round"/>
+  <path d="M146 100h168l16 190H130z" fill="url(#bag)"/>
+  <path d="M314 100l26 18-10 172z" fill="url(#bagSide)"/>
+  <rect x="146" y="100" width="168" height="14" fill="#fff" opacity=".18"/>
+  <g transform="translate(230 196)">
+    <rect x="-36" y="-36" width="72" height="72" rx="18" fill="#fff" opacity=".18"/>
+    <g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round">
+      <path d="M-6.6 -9.8A12 12 0 0 1 -6.6 9.8"/>
+      <path d="M0 -16.9A21 21 0 0 1 0 16.9"/>
+      <path d="M6.6 -24A30 30 0 0 1 6.6 24" opacity=".55"/>
+    </g>
+    <circle cx="-15" cy="0" r="6" fill="#fff"/>
+  </g>
+
+  <!-- gate reader peeking out -->
+  <g transform="rotate(-10 196 86)">
+    <rect x="160" y="40" width="72" height="84" rx="18" fill="url(#reader)"/>
+    <circle cx="196" cy="80" r="22" fill="#0b1222"/>
+    <circle cx="196" cy="80" r="22" fill="none" stroke="url(#ring)" stroke-width="4"/>
+    <circle cx="196" cy="80" r="5" fill="#fff"/>
+  </g>
+
+  <!-- wristband flying out -->
+  <g transform="rotate(16 300 80)">
+    <ellipse cx="300" cy="80" rx="46" ry="24" fill="none" stroke="url(#band)" stroke-width="13"/>
+    <rect x="284" y="48" width="32" height="20" rx="8" fill="#be185d"/>
+    <circle cx="300" cy="58" r="3.6" fill="#fce7f3"/>
+  </g>
+
+  <!-- second band -->
+  <g transform="rotate(-20 366 196)">
+    <ellipse cx="366" cy="196" rx="40" ry="20" fill="none" stroke="url(#band2)" stroke-width="11"/>
+    <rect x="352" y="168" width="28" height="18" rx="7" fill="#0f766e"/>
+  </g>
+
+  <!-- VIP card -->
+  <g transform="rotate(-14 86 200)">
+    <rect x="24" y="160" width="128" height="80" rx="12" fill="url(#card)"/>
+    <text x="38" y="194" font-family="Segoe UI, sans-serif" font-size="24" font-weight="800" fill="url(#gold)">VIP</text>
+    <text x="39" y="210" font-family="Segoe UI, sans-serif" font-size="8" font-weight="600" fill="#c7d2fe" letter-spacing="2">ALL ACCESS</text>
+    <rect x="38" y="218" width="22" height="14" rx="3" fill="url(#gold)"/>
+  </g>
+
+  <!-- price tag -->
+  <g transform="rotate(12 380 280)">
+    <path d="M346 262h56l14 18-14 18h-56z" fill="#fff" stroke="#e2e8f0" stroke-width="2"/>
+    <circle cx="404" cy="280" r="4" fill="#cbd5e1"/>
+    <text x="374" y="285" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800" fill="#4f46e5" text-anchor="middle">NEW</text>
+  </g>
+</svg>

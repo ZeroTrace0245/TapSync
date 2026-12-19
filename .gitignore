@@ -361,3 +361,5 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# TapSync Shop local test database
+TapSync.Shop/shop.db*

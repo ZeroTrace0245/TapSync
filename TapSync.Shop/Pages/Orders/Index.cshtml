@@ -1,0 +1,22 @@
+@page "/orders"
+@model TapSync.Shop.Pages.Orders.IndexModel
+@{
+    ViewData["Title"] = "Your orders";
+}
+
+<section class="page">
+    <h1>Your orders</h1>
+    @if (Model.Orders.Count == 0)
+    {
+        <div class="empty">
+            <img src="~/img/products/desk-encoder.svg" alt="" width="140" />
+            <h2>No orders yet</h2>
+            <p class="muted">When you place an order, it shows up here.</p>
+            <a asp-page="/Products/Index" class="btn btn-primary">Browse products</a>
+        </div>
+    }
+    else
+    {
+        <div class="panel"><partial name="_OrderList" model="Model.Orders" /></div>
+    }
+</section>

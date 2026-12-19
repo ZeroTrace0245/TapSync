@@ -1,0 +1,66 @@
+@page "/cart"
+@model TapSync.Shop.Pages.CartModel
+@inject ShopOptions Options
+@{
+    ViewData["Title"] = "Cart";
+}
+
+<section class="page">
+    <h1>Your cart</h1>
+    @if (Model.Message != null) { <div class="notice notice-ok">@Model.Message</div> }
+
+    @if (Model.Lines.Count == 0)
+    {
+        <div class="empty">
+            <img src="~/img/products/silicone-band.svg" alt="" width="140" />
+            <h2>Your cart is empty</h2>
+            <p class="muted">Readers, wristbands and cards are waiting for you.</p>
+            <a asp-page="/Products/Index" class="btn btn-primary">Browse products</a>
+        </div>
+    }
+    else
+    {
+        <div class="cart">
+            <div class="cart-lines">
+                @foreach (var line in Model.Lines)
+                {
+                    <div class="cart-line">
+                        <a asp-page="/Products/Details" asp-route-slug="@line.Product.Slug" class="thumb">
+                            <img src="~/img/products/@line.Product.Image" alt="" />
+                        </a>
+                        <div class="cart-line-info">
+                            <a asp-page="/Products/Details" asp-route-slug="@line.Product.Slug"><strong>@line.Product.Name</strong></a>
+                            <span class="muted small">@Money.Format(line.Product.PriceCents)@(line.Product.PackSize != "" ? $" · {line.Product.PackSize}" : "")</span>
+                        </div>
+                        <form method="post" asp-page-handler="Update" class="qty-form">
+                            <input type="hidden" name="productId" value="@line.Product.Id" />
+                            <input type="number" name="quantity" value="@line.Quantity" min="0" max="@CartService.MaxQuantity"
+                                   aria-label="Quantity of @line.Product.Name" onchange="this.form.submit()" />
+                        </form>
+                        <strong class="line-total">@Money.Format(line.LineTotalCents)</strong>
+                        <form method="post" asp-page-handler="Remove">
+                            <input type="hidden" name="productId" value="@line.Product.Id" />
+                            <button type="submit" class="icon-btn" aria-label="Remove @line.Product.Name">✕</button>
+                        </form>
+                    </div>
+                }
+            </div>
+
+            <aside class="summary">
+                <h2>Summary</h2>
+                <div class="sum-row"><span>Subtotal</span><span>@Money.Format(Model.SubtotalCents)</span></div>
+                <div class="sum-row"><span>Shipping</span><span>@(Model.ShippingCents == 0 ? "Free" : Money.Format(Model.ShippingCents))</span></div>
+                @if (Model.ShippingCents > 0)
+                {
+                    <p class="hint">Add @Money.Format(Options.FreeShippingOverCents - Model.SubtotalCents) more for free shipping.</p>
+                }
+                <div class="sum-row total"><span>Total</span><span>@Money.Format(Model.TotalCents)</span></div>
+                <a asp-page="/Checkout" class="btn btn-primary btn-block btn-large">Check out</a>
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <p class="hint">You'll sign in or create an account at checkout.</p>
+                }
+            </aside>
+        </div>
+    }
+</section>

@@ -9,6 +9,21 @@
 
     document.getElementById("year").textContent = new Date().getFullYear();
 
+    // Shop address comes from TapSync Settings. Only http(s) addresses are used.
+    const shop = (() => {
+        try {
+            const url = new URL(params.get("shop") || "https://localhost:7177/");
+            return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+        } catch { return null; }
+    })();
+    document.querySelectorAll("a.shop-link").forEach(link => {
+        if (shop) link.href = shop; else link.removeAttribute("href");
+    });
+    const shopHint = document.getElementById("shopHint");
+    if (shopHint && host && shop && new URL(shop).hostname === "localhost") {
+        shopHint.textContent = "The shop runs on this computer for now. Start it with: dotnet run --project TapSync.Shop";
+    }
+
     if (!host) {
         document.querySelectorAll(".in-app").forEach(el => el.remove());
     }

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 440">
+  <defs>
+    <linearGradient id="blob" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1" stop-opacity=".22"/><stop offset="1" stop-color="#22d3ee" stop-opacity=".22"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset=".6" stop-color="#4f46e5"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="hand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#0891b2"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#22d3ee" stop-opacity=".5"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+  </defs>
+
+  <path d="M260 30c120-10 240 60 236 190s-110 200-236 196S20 356 26 230 140 40 260 30z" fill="url(#blob)"/>
+  <g fill="#6366f1" opacity=".35"><circle cx="70" cy="90" r="5"/><circle cx="470" cy="120" r="4"/><circle cx="440" cy="380" r="6"/><circle cx="60" cy="350" r="4"/></g>
+
+  <!-- gate reader -->
+  <ellipse cx="250" cy="392" rx="96" ry="12" fill="#0f172a" opacity=".18"/>
+  <rect x="234" y="300" width="32" height="88" rx="8" fill="#475569"/>
+  <rect x="196" y="380" width="108" height="14" rx="7" fill="#334155"/>
+  <circle cx="250" cy="200" r="120" fill="url(#glow)"/>
+  <rect x="160" y="100" width="180" height="210" rx="40" fill="url(#body)"/>
+  <rect x="170" y="110" width="160" height="190" rx="32" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="2"/>
+  <circle cx="250" cy="196" r="58" fill="#0b1222"/>
+  <circle cx="250" cy="196" r="58" fill="none" stroke="url(#ring)" stroke-width="8"/>
+  <g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round">
+    <path d="M241.7 187.9A11 11 0 0 1 241.7 204.1"/>
+    <path d="M248 181A20 20 0 0 1 248 211"/>
+    <path d="M254.3 174A29 29 0 0 1 254.3 218" opacity=".55"/>
+  </g>
+  <circle cx="234" cy="196" r="5.6" fill="#fff"/>
+  <rect x="222" y="278" width="56" height="7" rx="3.5" fill="#22d3ee"/>
+
+  <!-- tap waves -->
+  <g fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" opacity=".8">
+    <path d="M354 150a40 40 0 0 1 0 70"/><path d="M372 132a66 66 0 0 1 0 106" opacity=".55"/>
+  </g>
+
+  <!-- wristband -->
+  <g transform="rotate(-18 420 230)">
+    <ellipse cx="420" cy="230" rx="62" ry="34" fill="none" stroke="#1e1b4b" stroke-opacity=".25" stroke-width="18" transform="translate(0 5)"/>
+    <ellipse cx="420" cy="230" rx="62" ry="34" fill="none" stroke="url(#band)" stroke-width="18"/>
+    <ellipse cx="420" cy="226" rx="62" ry="34" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="3"/>
+    <rect x="396" y="182" width="48" height="28" rx="11" fill="#6d28d9"/>
+    <circle cx="420" cy="196" r="5" fill="#f5d0fe"/>
+  </g>
+
+  <!-- VIP card -->
+  <g transform="rotate(-12 110 250)">
+    <rect x="30" y="196" width="164" height="104" rx="14" fill="url(#card)"/>
+    <circle cx="170" cy="210" r="44" fill="#fff" opacity=".06"/>
+    <text x="48" y="240" font-family="Segoe UI, sans-serif" font-size="30" font-weight="800" fill="url(#gold)">VIP</text>
+    <text x="49" y="259" font-family="Segoe UI, sans-serif" font-size="10" font-weight="600" fill="#c7d2fe" letter-spacing="2">ALL ACCESS</text>
+    <rect x="48" y="272" width="30" height="20" rx="4" fill="url(#gold)"/>
+    <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9">
+      <path d="M165.4 268.6A6 6 0 0 1 165.4 279.4"/><path d="M169.4 264.2A12 12 0 0 1 169.4 283.8"/>
+    </g>
+  </g>
+
+  <!-- handheld scanner -->
+  <g transform="rotate(14 420 340)">
+    <rect x="384" y="290" width="70" height="128" rx="18" fill="url(#hand)"/>
+    <rect x="393" y="314" width="52" height="60" rx="9" fill="#0f172a"/>
+    <circle cx="419" cy="340" r="14" fill="#10b981"/>
+    <path d="M412 340l5 5 10-10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="404" y="360" width="30" height="4" rx="2" fill="#94a3b8" opacity=".6"/>
+  </g>
+
+  <!-- success toast -->
+  <g transform="translate(300 52)">
+    <rect width="176" height="54" rx="16" fill="#fff" stroke="#e2e8f0"/>
+    <circle cx="28" cy="27" r="14" fill="#10b981"/>
+    <path d="M21 27l5 5 9-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="52" y="24" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Access granted</text>
+    <text x="52" y="40" font-family="Segoe UI, sans-serif" font-size="11" fill="#64748b">Main gate · 0.2 s</text>
+  </g>
+</svg>

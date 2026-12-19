@@ -1,0 +1,82 @@
+@page
+@model TapSync.Shop.Pages.Account.IndexModel
+@{
+    ViewData["Title"] = "Your account";
+}
+
+<section class="page">
+    <h1>Your account</h1>
+    <p class="muted">Signed in as <strong>@Model.Me.Email</strong></p>
+
+    @if (Model.Message != null) { <div class="notice notice-ok">@Model.Message</div> }
+    @if (Model.Error != null) { <div class="notice notice-error">@Model.Error</div> }
+
+    <div class="account-grid">
+        <div class="panel">
+            <h2>Profile</h2>
+            <form method="post" asp-page-handler="Name" class="form">
+                <label asp-for="DisplayName">Your name</label>
+                <input asp-for="DisplayName" autocomplete="name" />
+                <button type="submit" class="btn">Save</button>
+            </form>
+        </div>
+
+        <div class="panel">
+            <h2>How you sign in</h2>
+
+            <div class="method">
+                <div class="method-icon">@@</div>
+                <div>
+                    <strong>Email and password</strong>
+                    <span class="muted small">@(Model.HasPassword ? "On" : "Not set up")</span>
+                </div>
+            </div>
+            @if (!Model.HasPassword)
+            {
+                <form method="post" asp-page-handler="SetPassword" class="form inline-form">
+                    <input asp-for="NewPassword" placeholder="Choose a password" autocomplete="new-password" />
+                    <button type="submit" class="btn">Set password</button>
+                </form>
+            }
+
+            <div class="method">
+                <div class="method-icon google">G</div>
+                <div>
+                    <strong>Google</strong>
+                    <span class="muted small">@(Model.HasGoogle ? "Connected" : Model.GoogleEnabled ? "Not connected" : "Not available yet")</span>
+                </div>
+                @if (Model.HasGoogle)
+                {
+                    <form method="post" asp-page-handler="UnlinkGoogle" class="method-action">
+                        <button type="submit" class="btn btn-subtle">Disconnect</button>
+                    </form>
+                }
+                else if (Model.GoogleEnabled)
+                {
+                    <form method="post" asp-page-handler="LinkGoogle" class="method-action">
+                        <button type="submit" class="btn">Connect</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <div class="panel panel-wide">
+            <div class="panel-head">
+                <h2>Recent orders</h2>
+                <a asp-page="/Orders/Index">All orders</a>
+            </div>
+            @if (Model.RecentOrders.Count == 0)
+            {
+                <p class="muted">No orders yet. <a asp-page="/Products/Index">Browse the shop</a></p>
+            }
+            else
+            {
+                <partial name="_OrderList" model="Model.RecentOrders" />
+            }
+        </div>
+    </div>
+
+    <form method="post" asp-page="/Account/Logout">
+        <button type="submit" class="btn btn-subtle">Sign out</button>
+    </form>
+</section>

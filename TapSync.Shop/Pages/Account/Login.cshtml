@@ -1,0 +1,40 @@
+@page
+@model TapSync.Shop.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<section class="auth">
+    <div class="auth-card">
+        <img src="~/img/logo.svg" alt="" width="48" height="48" />
+        <h1>Welcome back</h1>
+        <p class="muted">Sign in to check out and track your orders.</p>
+
+        @if (Model.Message != null)
+        {
+            <div class="notice">@Model.Message</div>
+        }
+
+        <partial name="_GoogleButton" model="@(new GoogleButtonModel(Model.GoogleEnabled, Model.ReturnUrl, "Sign in with Google"))" />
+
+        <div class="divider"><span>or use your email</span></div>
+
+        <form method="post" asp-route-returnUrl="@Model.ReturnUrl" class="form">
+            <div asp-validation-summary="ModelOnly" class="form-error"></div>
+
+            <label asp-for="Input.Email">Email</label>
+            <input asp-for="Input.Email" autocomplete="username" autofocus />
+            <span asp-validation-for="Input.Email" class="field-error"></span>
+
+            <label asp-for="Input.Password">Password</label>
+            <input asp-for="Input.Password" autocomplete="current-password" />
+            <span asp-validation-for="Input.Password" class="field-error"></span>
+
+            <label class="check"><input asp-for="Input.RememberMe" /> Keep me signed in</label>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+        </form>
+
+        <p class="muted small">New to TapSync? <a asp-page="/Account/Register" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a></p>
+    </div>
+</section>

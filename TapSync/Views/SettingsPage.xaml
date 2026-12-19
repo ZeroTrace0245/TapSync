@@ -369,6 +369,37 @@
                 </Grid>
             </Border>
 
+            <!-- Shop address -->
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE719;" Style="{StaticResource SettingsIconStyle}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="TapSync Shop address" />
+                            <TextBlock Text="Where the home page's “Visit the TapSync Shop” button goes. Until the shop is online, it runs on this computer."
+                                       Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid ColumnSpacing="8" Margin="44,0,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ShopUrlBox" PlaceholderText="https://localhost:7177/"
+                                 AutomationProperties.Name="Shop address" InputScope="Url" IsSpellCheckEnabled="False"
+                                 KeyDown="ShopUrlBox_KeyDown" />
+                        <Button Grid.Column="1" Content="Save" Click="SaveShopUrl_Click" />
+                        <Button Grid.Column="2" Content="Reset" Click="ResetShopUrl_Click"
+                                ToolTipService.ToolTip="Use the shop on this computer" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <!-- Engine -->
             <Border Style="{StaticResource SettingsCardStyle}">
                 <Grid ColumnSpacing="12">

@@ -43,9 +43,19 @@ namespace TapSync.Services
         public static string EngineName(SearchEngine engine) =>
             SearchEngines.FirstOrDefault(e => e.Engine == engine).Name ?? engine.ToString();
 
-        /// <summary>The TapSync home page, told which search engine to name in its search box.</summary>
+        /// <summary>Where the shop runs until it is deployed: the TapSync.Shop project on this computer.</summary>
+        public const string DefaultShopUrl = "https://localhost:7177/";
+
+        /// <summary>The shop address from Settings, or the local one if none is saved.</summary>
+        public static string ShopUrl =>
+            TryNormalizeAddress(Settings.ShopUrl ?? "", out var url) && url.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                ? url
+                : DefaultShopUrl;
+
+        /// <summary>The TapSync home page, told which search engine to name and where the shop is.</summary>
         public static string HomeUrl =>
-            $"https://{HomeHost}/index.html?engine={Uri.EscapeDataString(EngineName(Settings.SearchEngine))}";
+            $"https://{HomeHost}/index.html?engine={Uri.EscapeDataString(EngineName(Settings.SearchEngine))}" +
+            $"&shop={Uri.EscapeDataString(ShopUrl)}";
 
         public static bool IsHomePage(string? url) =>
             Uri.TryCreate(url, UriKind.Absolute, out var uri) &&

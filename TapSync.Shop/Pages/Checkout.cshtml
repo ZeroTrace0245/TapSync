@@ -1,0 +1,79 @@
+@page "/checkout"
+@model TapSync.Shop.Pages.CheckoutModel
+@{
+    ViewData["Title"] = "Checkout";
+}
+
+<section class="page">
+    <h1>Checkout</h1>
+
+    <div class="notice">
+        <strong>Test shop:</strong> payments aren't connected yet. Your order is saved as “Awaiting payment”, and nothing is charged or shipped.
+    </div>
+
+    <div class="cart">
+        <form method="post" class="panel form checkout-form">
+            <h2>Shipping details</h2>
+            <div asp-validation-summary="ModelOnly" class="form-error"></div>
+
+            <div class="two">
+                <div>
+                    <label asp-for="Input.FullName"></label>
+                    <input asp-for="Input.FullName" autocomplete="name" />
+                    <span asp-validation-for="Input.FullName" class="field-error"></span>
+                </div>
+                <div>
+                    <label asp-for="Input.Organisation"></label>
+                    <input asp-for="Input.Organisation" autocomplete="organization" />
+                </div>
+            </div>
+
+            <label asp-for="Input.AddressLine"></label>
+            <input asp-for="Input.AddressLine" autocomplete="street-address" />
+            <span asp-validation-for="Input.AddressLine" class="field-error"></span>
+
+            <div class="three-col">
+                <div>
+                    <label asp-for="Input.City"></label>
+                    <input asp-for="Input.City" autocomplete="address-level2" />
+                    <span asp-validation-for="Input.City" class="field-error"></span>
+                </div>
+                <div>
+                    <label asp-for="Input.PostalCode"></label>
+                    <input asp-for="Input.PostalCode" autocomplete="postal-code" />
+                    <span asp-validation-for="Input.PostalCode" class="field-error"></span>
+                </div>
+                <div>
+                    <label asp-for="Input.Country"></label>
+                    <input asp-for="Input.Country" autocomplete="country-name" />
+                    <span asp-validation-for="Input.Country" class="field-error"></span>
+                </div>
+            </div>
+
+            <label asp-for="Input.Phone"></label>
+            <input asp-for="Input.Phone" autocomplete="tel" />
+            <span asp-validation-for="Input.Phone" class="field-error"></span>
+
+            <label asp-for="Input.Notes"></label>
+            <textarea asp-for="Input.Notes" rows="2"></textarea>
+
+            <button type="submit" class="btn btn-primary btn-large btn-block">Place order · @Money.Format(Model.SubtotalCents + Model.ShippingCents)</button>
+        </form>
+
+        <aside class="summary">
+            <h2>Your order</h2>
+            @foreach (var line in Model.Lines)
+            {
+                <div class="sum-line">
+                    <img src="~/img/products/@line.Product.Image" alt="" />
+                    <span>@line.Quantity × @line.Product.Name</span>
+                    <span>@Money.Format(line.LineTotalCents)</span>
+                </div>
+            }
+            <div class="sum-row"><span>Subtotal</span><span>@Money.Format(Model.SubtotalCents)</span></div>
+            <div class="sum-row"><span>Shipping</span><span>@(Model.ShippingCents == 0 ? "Free" : Money.Format(Model.ShippingCents))</span></div>
+            <div class="sum-row total"><span>Total</span><span>@Money.Format(Model.SubtotalCents + Model.ShippingCents)</span></div>
+            <a asp-page="/Cart" class="small">Edit cart</a>
+        </aside>
+    </div>
+</section>

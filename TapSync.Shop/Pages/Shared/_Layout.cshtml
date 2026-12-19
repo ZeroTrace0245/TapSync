@@ -1,0 +1,84 @@
+@inject CartService Cart
+@inject Microsoft.AspNetCore.Identity.UserManager<ShopUser> Users
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var me = signedIn ? await Users.GetUserAsync(User) : null;
+    var firstName = me?.DisplayName?.Split(' ')[0] ?? me?.Email?.Split('@')[0];
+    var cartCount = Cart.ItemCount;
+    var current = ViewContext.RouteData.Values["page"] as string ?? "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] is string t ? $"{t} · TapSync Shop" : "TapSync Shop · NFC readers, wristbands and cards")</title>
+    <meta name="description" content="Official TapSync hardware: NFC gate readers, encoders, wristbands and cards that work with the TapSync event app." />
+    <link rel="icon" href="~/img/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/shop.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" asp-page="/Index">
+            <img src="~/img/logo.svg" alt="" width="32" height="32" />
+            <span>TapSync <em>Shop</em></span>
+        </a>
+
+        <nav class="links" aria-label="Shop sections">
+            <a asp-page="/Products/Index" class="@(current == "/Products/Index" ? "active" : "")">All products</a>
+            <a asp-page="/Products/Index" asp-route-category="readers">Readers</a>
+            <a asp-page="/Products/Index" asp-route-category="encoders">Encoders</a>
+            <a asp-page="/Products/Index" asp-route-category="wristbands">Wristbands</a>
+            <a asp-page="/Products/Index" asp-route-category="cards">Cards</a>
+            <a asp-page="/Products/Index" asp-route-category="kits">Kits</a>
+        </nav>
+
+        <div class="actions">
+            <a asp-page="/Cart" class="icon-btn" aria-label="Cart, @cartCount items">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2" /><circle cx="10" cy="20" r="1.4" /><circle cx="17" cy="20" r="1.4" /></svg>
+                @if (cartCount > 0) { <span class="count">@cartCount</span> }
+            </a>
+            @if (signedIn)
+            {
+                <a asp-page="/Account/Index" class="avatar-btn" title="Your account">
+                    <span class="avatar">@(firstName?.Substring(0, 1).ToUpperInvariant() ?? "?")</span>
+                    <span class="avatar-name">@firstName</span>
+                </a>
+            }
+            else
+            {
+                <a asp-page="/Account/Login" asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)" class="btn btn-small">Sign in</a>
+            }
+        </div>
+    </header>
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer class="footer">
+        <div class="footer-cols">
+            <div>
+                <div class="brand small"><img src="~/img/logo.svg" alt="" width="24" height="24" /><span>TapSync</span></div>
+                <p class="muted small">Hardware built for the TapSync event app: readers, encoders, wristbands and cards that just work.</p>
+            </div>
+            <div>
+                <h4>Shop</h4>
+                <a asp-page="/Products/Index" asp-route-category="readers">Readers</a>
+                <a asp-page="/Products/Index" asp-route-category="wristbands">Wristbands</a>
+                <a asp-page="/Products/Index" asp-route-category="cards">Cards</a>
+                <a asp-page="/Products/Index" asp-route-category="kits">Starter kits</a>
+            </div>
+            <div>
+                <h4>Account</h4>
+                <a asp-page="/Account/Index">Your account</a>
+                <a asp-page="/Orders/Index">Orders</a>
+                <a asp-page="/Cart">Cart</a>
+            </div>
+        </div>
+        <p class="muted small footer-note">© @DateTime.Now.Year TapSync · Test shop running on this computer. Orders aren't charged or shipped.</p>
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

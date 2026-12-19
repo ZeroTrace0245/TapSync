@@ -1,0 +1,64 @@
+@page "/products/{slug}"
+@model TapSync.Shop.Pages.Products.DetailsModel
+@{
+    var p = Model.Product;
+    ViewData["Title"] = p.Name;
+}
+
+<section class="page">
+    <nav class="crumbs" aria-label="Breadcrumb">
+        <a asp-page="/Products/Index">Shop</a> ›
+        <a asp-page="/Products/Index" asp-route-category="@Categories.Slug(p.Category)">@p.Category</a> ›
+        <span>@p.Name</span>
+    </nav>
+
+    <div class="detail">
+        <div class="detail-media">
+            <img src="~/img/products/@p.Image" alt="@p.Name" />
+            @if (p.Badge != null) { <span class="badge">@p.Badge</span> }
+        </div>
+
+        <div class="detail-info">
+            <span class="eyebrow">@p.Category</span>
+            <h1>@p.Name</h1>
+            <p class="lead">@p.Summary</p>
+
+            <div class="price-row">
+                <strong class="price big">@Money.Format(p.PriceCents)</strong>
+                @if (p.PackSize != "") { <span class="muted">@p.PackSize</span> }
+            </div>
+            <p class="stock">@(p.StockCount > 0 ? "● In stock, ships in 1–2 working days" : "Out of stock")</p>
+
+            <form method="post" asp-page="/Cart" asp-page-handler="Add" class="buy">
+                <input type="hidden" name="productId" value="@p.Id" />
+                <input type="hidden" name="returnUrl" value="/cart" />
+                <label class="qty">
+                    <span>Quantity</span>
+                    <input type="number" name="quantity" value="1" min="1" max="@CartService.MaxQuantity" />
+                </label>
+                <button type="submit" class="btn btn-primary btn-large">Add to cart</button>
+            </form>
+
+            <div class="works-with">
+                <img src="~/img/logo.svg" alt="" width="28" height="28" />
+                <span><strong>Works with TapSync.</strong> Tested with the TapSync app's gates, NFC credentials and roll call.</span>
+            </div>
+
+            <h2>About this product</h2>
+            <p>@p.Description</p>
+
+            <h2>Specifications</h2>
+            <ul class="specs">
+                @foreach (var line in p.SpecLines) { <li>@line</li> }
+            </ul>
+        </div>
+    </div>
+
+    @if (Model.Related.Count > 0)
+    {
+        <h2 class="related-title">You might also need</h2>
+        <div class="product-grid three">
+            @foreach (var r in Model.Related) { <partial name="_ProductCard" model="r" /> }
+        </div>
+    }
+</section>

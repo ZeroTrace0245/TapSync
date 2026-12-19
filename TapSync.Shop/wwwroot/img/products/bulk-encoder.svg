@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2e8f0"/></linearGradient>
+  </defs>
+  <ellipse cx="120" cy="186" rx="92" ry="8" fill="#0f172a" opacity=".16"/>
+  <rect x="78" y="22" width="84" height="12" rx="3" fill="url(#card)" stroke="#cbd5e1"/>
+  <rect x="78" y="32" width="84" height="12" rx="3" fill="url(#card)" stroke="#cbd5e1"/>
+  <rect x="78" y="42" width="84" height="12" rx="3" fill="url(#card)" stroke="#cbd5e1"/>
+  <rect x="70" y="50" width="100" height="16" rx="4" fill="#334155"/>
+  <rect x="36" y="62" width="168" height="112" rx="18" fill="url(#body)"/>
+  <rect x="50" y="78" width="60" height="34" rx="6" fill="#0f172a"/>
+  <text x="80" y="92" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#22d3ee" text-anchor="middle">ENCODING</text>
+  <rect x="58" y="100" width="44" height="5" rx="2.5" fill="#1e293b"/>
+  <rect x="58" y="100" width="30" height="5" rx="2.5" fill="#22d3ee"/>
+  <circle cx="132" cy="94" r="7" fill="#10b981"/><circle cx="154" cy="94" r="7" fill="#f59e0b"/><circle cx="176" cy="94" r="7" fill="#334155"/>
+  <rect x="50" y="128" width="140" height="10" rx="5" fill="#0f172a"/>
+  <path d="M150 150h60l-6 22h-60z" fill="#334155"/>
+  <rect x="152" y="140" width="52" height="12" rx="3" fill="url(#card)" stroke="#cbd5e1" transform="rotate(-6 178 146)"/>
+  <g fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" opacity=".9">
+    <path d="M170 144a4 4 0 0 1 0 6" transform="rotate(-6 178 146)"/>
+  </g>
+</svg>

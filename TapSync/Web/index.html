@@ -18,7 +18,12 @@
             <a href="#how">How it works</a>
             <a href="#safety">Safety</a>
             <a href="#faq">FAQ</a>
+            <a href="#shop" class="nav-shop">Shop</a>
         </nav>
+        <a class="btn btn-ghost shop-link" href="https://localhost:7177/">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z" /><path d="M9 10V7a3 3 0 0 1 6 0v3" /></svg>
+            Shop
+        </a>
         <button class="btn btn-primary in-app" data-page="Dashboard" type="button">Open dashboard</button>
     </header>
 
@@ -117,11 +122,37 @@
             <p class="eyebrow">How it works</p>
             <h2>Four steps before the doors open</h2>
             <ol class="steps">
-                <li><span class="num">1</span><h3>Set up the event</h3><p>Name, venue, dates, capacity and your staff accounts.</p></li>
-                <li><span class="num">2</span><h3>Draw your zones</h3><p>Add each area, its gates, who can enter and when.</p></li>
-                <li><span class="num">3</span><h3>Register attendees</h3><p>Import your guest list or add people at the door.</p></li>
-                <li><span class="num">4</span><h3>Hand out wristbands</h3><p>Encode a credential for each person and you&rsquo;re live.</p></li>
+                <li><img class="step-art" src="img/step-event.svg" alt="" /><span class="num">1</span><h3>Set up the event</h3><p>Name, venue, dates, capacity and your staff accounts.</p></li>
+                <li><img class="step-art" src="img/step-zones.svg" alt="" /><span class="num">2</span><h3>Draw your zones</h3><p>Add each area, its gates, who can enter and when.</p></li>
+                <li><img class="step-art" src="img/step-people.svg" alt="" /><span class="num">3</span><h3>Register attendees</h3><p>Import your guest list or add people at the door.</p></li>
+                <li><img class="step-art" src="img/step-encode.svg" alt="" /><span class="num">4</span><h3>Hand out wristbands</h3><p>Encode a credential for each person and you&rsquo;re live.</p></li>
             </ol>
+        </section>
+
+        <!-- Shop: link to the TapSync hardware shop (address set in TapSync Settings) -->
+        <section id="shop" class="section">
+            <div class="shop-promo">
+                <div>
+                    <p class="eyebrow">TapSync Shop</p>
+                    <h2>Ready for real hardware?</h2>
+                    <p>
+                        Gate readers, desk encoders, wristbands and cards, all tested with TapSync.
+                        Start with the Event Starter Kit and you&rsquo;re ready for your first event.
+                    </p>
+                    <ul class="shop-list">
+                        <li>NFC gate &amp; handheld readers</li>
+                        <li>Wristband and card encoders</li>
+                        <li>Silicone, fabric and paper wristbands</li>
+                        <li>Blank and custom-printed cards</li>
+                    </ul>
+                    <a class="btn btn-primary btn-large shop-link" id="shopLink" href="https://localhost:7177/">
+                        Visit the TapSync Shop
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                    </a>
+                    <p class="search-hint" id="shopHint"></p>
+                </div>
+                <img class="shop-art" src="img/shop-promo.svg" alt="A shopping bag with a TapSync reader, wristbands and a VIP card" />
+            </div>
         </section>
 
         <!-- Safety -->

@@ -1,0 +1,14 @@
+@model List<Order>
+<div class="order-list">
+    @foreach (var o in Model)
+    {
+        <a class="order-row" asp-page="/Orders/Details" asp-route-number="@o.Number">
+            <div>
+                <strong>@o.Number</strong>
+                <span class="muted small">@o.CreatedUtc.ToLocalTime().ToString("d MMM yyyy") · @o.Lines.Sum(l => l.Quantity) @(o.Lines.Sum(l => l.Quantity) == 1 ? "item" : "items")</span>
+            </div>
+            <span class="status status-@o.Status.ToLowerInvariant().Replace(' ', '-')">@o.Status</span>
+            <strong>@Money.Format(o.TotalCents)</strong>
+        </a>
+    }
+</div>
