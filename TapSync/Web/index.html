@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TapSync</title>
+    <link rel="icon" href="logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="home.css" />
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="#top" aria-label="TapSync home">
+            <img src="logo.svg" alt="" width="32" height="32" />
+            <span>TapSync</span>
+        </a>
+        <nav class="links" aria-label="Sections">
+            <a href="#features">Features</a>
+            <a href="#how">How it works</a>
+            <a href="#safety">Safety</a>
+            <a href="#faq">FAQ</a>
+        </nav>
+        <button class="btn btn-primary in-app" data-page="Dashboard" type="button">Open dashboard</button>
+    </header>
+
+    <main id="top">
+        <!-- Hero: search box and shortcuts into the app -->
+        <section class="hero">
+            <div class="hero-text">
+                <p class="eyebrow">NFC access control for live events</p>
+                <h1>Every tap,<br /><span class="gradient">accounted for.</span></h1>
+                <p class="lead">
+                    TapSync gives every attendee an NFC wristband, checks it at every gate against your zone rules,
+                    and knows who is inside &mdash; so when it matters most, you can account for everyone.
+                </p>
+
+                <form class="search" id="searchForm" role="search" autocomplete="off">
+                    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+                    <input id="searchBox" type="search" name="q" aria-label="Search the web or enter an address"
+                           placeholder="Search the web or enter an address" />
+                    <button class="btn btn-primary" type="submit">Search</button>
+                </form>
+                <p class="search-hint" id="searchHint"></p>
+            </div>
+
+            <!-- Illustration: a wristband being tapped on a gate reader -->
+            <div class="hero-visual" aria-hidden="true">
+                <div class="reader">
+                    <div class="rings"><span></span><span></span><span></span></div>
+                    <div class="band">
+                        <div class="band-chip"></div>
+                        <div class="band-lines"><i></i><i></i></div>
+                    </div>
+                </div>
+                <div class="toast">
+                    <div class="toast-icon">&#10003;</div>
+                    <div>
+                        <strong>Access granted</strong>
+                        <span>VIP Lounge &middot; North gate</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Shortcuts into the app (only shown inside TapSync) -->
+        <section class="shortcuts in-app" aria-label="Open in TapSync">
+            <h2 class="section-label">Jump back in</h2>
+            <div class="tiles">
+                <button class="tile" data-page="Dashboard" type="button"><span class="tile-icon">&#9638;</span>Dashboard</button>
+                <button class="tile" data-page="Map" type="button"><span class="tile-icon">&#9673;</span>Live heatmap</button>
+                <button class="tile" data-page="Registration" type="button"><span class="tile-icon">&#9786;</span>Registration</button>
+                <button class="tile" data-page="NFCCredentials" type="button"><span class="tile-icon">&#9783;</span>NFC credentials</button>
+                <button class="tile" data-page="AccessRules" type="button"><span class="tile-icon">&#9741;</span>Access rules</button>
+                <button class="tile tile-alert" data-page="RollCall" type="button"><span class="tile-icon">&#9888;</span>Roll call</button>
+            </div>
+        </section>
+
+        <!-- Features -->
+        <section id="features" class="section">
+            <p class="eyebrow">Features</p>
+            <h2>Everything between the guest list and the last person out</h2>
+            <div class="grid">
+                <article class="card">
+                    <div class="card-icon c1">&#9786;</div>
+                    <h3>Registration</h3>
+                    <p>Add attendees by hand or import a CSV. Sort them into General, VIP, Staff and Press, then export the list any time.</p>
+                </article>
+                <article class="card">
+                    <div class="card-icon c2">&#9783;</div>
+                    <h3>NFC credentials</h3>
+                    <p>Encode a wristband in one tap. Verify, revoke or replace lost cards, with a full history for every attendee.</p>
+                </article>
+                <article class="card">
+                    <div class="card-icon c3">&#9741;</div>
+                    <h3>Zones &amp; access rules</h3>
+                    <p>Decide who may enter each zone, through which gates, during which hours, and how many people can be inside.</p>
+                </article>
+                <article class="card">
+                    <div class="card-icon c4">&#9673;</div>
+                    <h3>Live heatmap</h3>
+                    <p>See where people are right now and spot crowded zones before they become a problem.</p>
+                </article>
+                <article class="card">
+                    <div class="card-icon c5">&#9888;</div>
+                    <h3>Emergency roll call</h3>
+                    <p>Everyone inside, grouped by zone. Mark people safe or missing in seconds, with a high-contrast mode for pressure.</p>
+                </article>
+                <article class="card">
+                    <div class="card-icon c6">&#9881;</div>
+                    <h3>Staff &amp; roles</h3>
+                    <p>Organizers, supervisors and gate staff each get the access they need, and nothing more.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- How it works -->
+        <section id="how" class="section">
+            <p class="eyebrow">How it works</p>
+            <h2>Four steps before the doors open</h2>
+            <ol class="steps">
+                <li><span class="num">1</span><h3>Set up the event</h3><p>Name, venue, dates, capacity and your staff accounts.</p></li>
+                <li><span class="num">2</span><h3>Draw your zones</h3><p>Add each area, its gates, who can enter and when.</p></li>
+                <li><span class="num">3</span><h3>Register attendees</h3><p>Import your guest list or add people at the door.</p></li>
+                <li><span class="num">4</span><h3>Hand out wristbands</h3><p>Encode a credential for each person and you&rsquo;re live.</p></li>
+            </ol>
+        </section>
+
+        <!-- Safety -->
+        <section id="safety" class="section">
+            <div class="safety">
+                <div>
+                    <p class="eyebrow eyebrow-warn">Built for the worst moment</p>
+                    <h2>Know who is inside. Find who is missing.</h2>
+                    <p>
+                        Because every gate tap is recorded, TapSync always knows who is in the building and in which zone.
+                        In an emergency, roll call turns that into a checklist your staff can work through together.
+                    </p>
+                    <button class="btn btn-warn in-app" data-page="RollCall" type="button">Open roll call</button>
+                </div>
+                <div class="rollcall" aria-hidden="true">
+                    <div class="rc-head"><span>Unaccounted</span><strong>3</strong></div>
+                    <div class="rc-row"><i class="ok"></i>Main Hall<span>42 safe</span></div>
+                    <div class="rc-row"><i class="ok"></i>VIP Lounge<span>12 safe</span></div>
+                    <div class="rc-row"><i class="warn"></i>Backstage<span>2 checking</span></div>
+                    <div class="rc-row"><i class="bad"></i>Press Area<span>1 missing</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ -->
+        <section id="faq" class="section">
+            <p class="eyebrow">FAQ</p>
+            <h2>Questions, answered</h2>
+            <div class="faq">
+                <details>
+                    <summary>Do I need special hardware?</summary>
+                    <p>Each gate needs an NFC reader, and attendees need NFC wristbands or cards. This build uses a simulated reader, so you can try every feature without any hardware.</p>
+                </details>
+                <details>
+                    <summary>Is my data saved?</summary>
+                    <p>Right now TapSync runs on demo data that resets every time the app starts. Your appearance and browser settings are saved.</p>
+                </details>
+                <details>
+                    <summary>What powers this browser?</summary>
+                    <p>The built-in browser uses Microsoft Edge WebView2, the same engine as Microsoft Edge. You can pick your search engine and what opens on startup in Settings.</p>
+                </details>
+                <details>
+                    <summary>Does this page need the internet?</summary>
+                    <p>No. This page ships inside TapSync and opens instantly, even offline.</p>
+                </details>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="brand small"><img src="logo.svg" alt="" width="22" height="22" /><span>TapSync</span></div>
+        <p>&copy; <span id="year">2026</span> TapSync &middot; NFC access control and safety for live events</p>
+    </footer>
+
+    <script src="home.js"></script>
+</body>
+</html>

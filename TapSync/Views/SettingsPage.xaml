@@ -271,6 +271,123 @@
                 </Border>
             </StackPanel>
 
+            <TextBlock Text="Browser" Style="{StaticResource SectionHeaderTextStyle}" />
+
+            <InfoBar x:Name="BrowserInfoBar" IsOpen="False" Margin="0,0,0,4" />
+
+            <!-- Search engine -->
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE721;" Style="{StaticResource SettingsIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Search engine" />
+                        <TextBlock Text="Used for anything you type in the address bar or the TapSync home page that isn't a web address"
+                                   Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ComboBox x:Name="SearchEngineComboBox" Grid.Column="2" MinWidth="200" VerticalAlignment="Center"
+                              SelectionChanged="SearchEngineComboBox_SelectionChanged" />
+                </Grid>
+            </Border>
+
+            <!-- Startup -->
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE7E8;" Style="{StaticResource SettingsIconStyle}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="When the browser starts" />
+                            <TextBlock Text="What opens the first time you open the browser after starting TapSync. New tabs always open the TapSync home page."
+                                       Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox x:Name="StartupComboBox" Grid.Column="2" MinWidth="200" VerticalAlignment="Center"
+                                  SelectionChanged="StartupComboBox_SelectionChanged">
+                            <ComboBoxItem Content="TapSync home page" Tag="HomePage" />
+                            <ComboBoxItem Content="Continue where I left off" Tag="RestoreTabs" />
+                            <ComboBoxItem Content="A specific page" Tag="CustomPage" />
+                        </ComboBox>
+                    </Grid>
+
+                    <!-- Shown for "A specific page" -->
+                    <Grid x:Name="StartupUrlPanel" ColumnSpacing="8" Margin="44,0,0,0" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="StartupUrlBox" PlaceholderText="e.g. https://www.example.com"
+                                 AutomationProperties.Name="Start page address" InputScope="Url" IsSpellCheckEnabled="False"
+                                 KeyDown="StartupUrlBox_KeyDown" />
+                        <Button Grid.Column="1" Content="Save" Click="SaveStartupUrl_Click" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Home button -->
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE80F;" Style="{StaticResource SettingsIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Show home button" />
+                        <TextBlock Text="A button in the toolbar that takes you back to the TapSync home page"
+                                   Style="{StaticResource CaptionSecondaryTextStyle}" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="HomeButtonToggle" Grid.Column="2" MinWidth="0" VerticalAlignment="Center"
+                                  OnContent="On" OffContent="Off" Toggled="HomeButtonToggle_Toggled" />
+                </Grid>
+            </Border>
+
+            <!-- Engine -->
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE774;" Style="{StaticResource SettingsIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Browser engine" />
+                        <TextBlock Text="Microsoft Edge WebView2 (Chromium), built into Windows. Updates automatically with Windows."
+                                   Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock x:Name="EngineVersionText" Grid.Column="2" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </Border>
+
+            <!-- Clear data -->
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE74D;" Style="{StaticResource SettingsIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Clear browsing data" />
+                        <TextBlock Text="Signs you out of websites and removes cookies, cache and history from the built-in browser"
+                                   Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button x:Name="ClearDataButton" Grid.Column="2" Content="Clear data" VerticalAlignment="Center"
+                            Click="ClearDataButton_Click" />
+                </Grid>
+            </Border>
+
             <TextBlock Text="About" Style="{StaticResource SectionHeaderTextStyle}" />
 
             <Border Style="{StaticResource SettingsCardStyle}">

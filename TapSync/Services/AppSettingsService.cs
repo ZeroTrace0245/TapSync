@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -31,6 +32,38 @@ namespace TapSync.Services
 
         /// <summary>False until the welcome tour has been finished or skipped once.</summary>
         public bool HasCompletedOnboarding { get; set; }
+
+        // ---- Built-in browser ----
+
+        /// <summary>Search engine used for anything typed in the address bar that isn't an address.</summary>
+        public SearchEngine SearchEngine { get; set; } = SearchEngine.Google;
+
+        /// <summary>What the browser opens the first time it is shown in a session.</summary>
+        public BrowserStartup BrowserStartup { get; set; } = BrowserStartup.HomePage;
+
+        /// <summary>The page opened on startup when <see cref="BrowserStartup"/> is CustomPage.</summary>
+        public string? BrowserStartupUrl { get; set; }
+
+        public bool BrowserShowHomeButton { get; set; } = true;
+
+        /// <summary>Addresses of the tabs open last time, for "Continue where you left off".</summary>
+        public List<string> BrowserLastTabs { get; set; } = new();
+    }
+
+    public enum SearchEngine
+    {
+        Google,
+        Bing,
+        DuckDuckGo,
+        Brave,
+        Ecosia
+    }
+
+    public enum BrowserStartup
+    {
+        HomePage,
+        RestoreTabs,
+        CustomPage
     }
 
     [JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
@@ -78,6 +111,16 @@ namespace TapSync.Services
             Current.OverlayOpacity = Math.Clamp(Current.OverlayOpacity, 0, 1);
             Save();
             SettingsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>
+        /// Saves a change without raising <see cref="SettingsChanged"/>. For bookkeeping that
+        /// doesn't affect how the app looks, such as remembering the browser's open tabs.
+        /// </summary>
+        public void UpdateQuietly(Action<AppSettings> change)
+        {
+            change(Current);
+            Save();
         }
 
         /// <summary>

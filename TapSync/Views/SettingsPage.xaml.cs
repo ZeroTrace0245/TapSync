@@ -48,7 +48,104 @@ namespace TapSync.Views
 
             UpdatePictureOptions();
             _ = RefreshPreviewAsync();
+
+            // Browser
+            if (SearchEngineComboBox.Items.Count == 0)
+            {
+                foreach (var (engine, name) in BrowserService.SearchEngines)
+                {
+                    SearchEngineComboBox.Items.Add(new ComboBoxItem { Content = name, Tag = engine.ToString() });
+                }
+            }
+            SelectByTag(SearchEngineComboBox, s.SearchEngine.ToString());
+            SelectByTag(StartupComboBox, s.BrowserStartup.ToString());
+            StartupUrlBox.Text = s.BrowserStartupUrl ?? "";
+            StartupUrlPanel.Visibility = s.BrowserStartup == BrowserStartup.CustomPage ? Visibility.Visible : Visibility.Collapsed;
+            HomeButtonToggle.IsOn = s.BrowserShowHomeButton;
+            EngineVersionText.Text = BrowserService.EngineVersion() is { } version ? $"Version {version}" : "Not installed";
+
             _loading = false;
+        }
+
+        // ---- Browser ----
+
+        private void SearchEngineComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading || !Enum.TryParse(SelectedTag(SearchEngineComboBox), out SearchEngine engine)) return;
+            _settings.Update(s => s.SearchEngine = engine);
+        }
+
+        private void StartupComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading || !Enum.TryParse(SelectedTag(StartupComboBox), out BrowserStartup startup)) return;
+
+            StartupUrlPanel.Visibility = startup == BrowserStartup.CustomPage ? Visibility.Visible : Visibility.Collapsed;
+            _settings.Update(s => s.BrowserStartup = startup);
+            if (startup == BrowserStartup.CustomPage && string.IsNullOrWhiteSpace(StartupUrlBox.Text))
+            {
+                StartupUrlBox.Focus(FocusState.Programmatic);
+            }
+        }
+
+        private void StartupUrlBox_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+        {
+            if (e.Key == Windows.System.VirtualKey.Enter)
+            {
+                SaveStartupUrl();
+                e.Handled = true;
+            }
+        }
+
+        private void SaveStartupUrl_Click(object sender, RoutedEventArgs e) => SaveStartupUrl();
+
+        private void SaveStartupUrl()
+        {
+            if (!BrowserService.TryNormalizeAddress(StartupUrlBox.Text, out var url))
+            {
+                ShowBrowserMessage(InfoBarSeverity.Warning, "That doesn't look like a web address. Try something like www.example.com.");
+                return;
+            }
+
+            StartupUrlBox.Text = url;
+            _settings.Update(s => s.BrowserStartupUrl = url);
+            ShowBrowserMessage(InfoBarSeverity.Success, "Start page saved. It opens the next time TapSync starts.");
+        }
+
+        private void HomeButtonToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (_loading) return;
+            _settings.Update(s => s.BrowserShowHomeButton = HomeButtonToggle.IsOn);
+        }
+
+        private async void ClearDataButton_Click(object sender, RoutedEventArgs e)
+        {
+            var confirmed = await UiHelpers.ConfirmAsync(XamlRoot,
+                "Clear browsing data?",
+                "This signs you out of websites and deletes cookies, cached files and history from TapSync's browser. It can't be undone.",
+                "Clear data");
+            if (!confirmed) return;
+
+            ClearDataButton.IsEnabled = false;
+            try
+            {
+                await BrowserService.ClearBrowsingDataAsync();
+                ShowBrowserMessage(InfoBarSeverity.Success, "Browsing data cleared.");
+            }
+            catch (Exception ex)
+            {
+                ShowBrowserMessage(InfoBarSeverity.Error, $"Couldn't clear browsing data: {ex.Message}");
+            }
+            finally
+            {
+                ClearDataButton.IsEnabled = true;
+            }
+        }
+
+        private void ShowBrowserMessage(InfoBarSeverity severity, string message)
+        {
+            BrowserInfoBar.Severity = severity;
+            BrowserInfoBar.Message = message;
+            BrowserInfoBar.IsOpen = true;
         }
 
         private static void SelectByTag(ComboBox comboBox, string tag)

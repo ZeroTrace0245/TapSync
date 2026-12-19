@@ -46,6 +46,10 @@ namespace TapSync
         /// <param name="args">Details about the launch request and process.</param>
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
+            // Keep the built-in browser's cookies and cache with TapSync's other data
+            // (must be set before the first WebView2 is created).
+            System.Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Services.BrowserService.UserDataFolder);
+
             Shell = new MainWindow();
             _window = Shell;
             _window.Activate();

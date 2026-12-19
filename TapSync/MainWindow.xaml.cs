@@ -23,6 +23,7 @@ namespace TapSync
             ["NFCCredentials"] = typeof(NFCCredentialsPage),
             ["AccessRules"] = typeof(AccessRulesPage),
             ["RollCall"] = typeof(RollCallPage),
+            ["Browser"] = typeof(BrowserPage),
         };
 
         private readonly AppSettingsService _settings = AppSettingsService.Instance;
