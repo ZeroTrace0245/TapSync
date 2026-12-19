@@ -65,31 +65,49 @@
 
             <InfoBar x:Name="ErrorInfoBar" Severity="Error" IsOpen="False" Margin="0,0,0,8" />
 
-            <!-- Getting-started guide: highlighted, rounded box at the top of Settings -->
-            <Border x:Name="GuideCard" Style="{StaticResource HighlightCardStyle}">
-                <StackPanel Spacing="22">
-                    <Grid ColumnSpacing="16">
+            <!-- Getting-started guide: highlighted, rounded box at the top of Settings.
+                 Click the header (or the chevron) to expand or collapse it; the choice is remembered. -->
+            <Border x:Name="GuideCard" Style="{StaticResource HighlightCardStyle}" Padding="0">
+                <StackPanel>
+                    <Grid x:Name="GuideHeader" ColumnSpacing="16" Padding="20,16" Background="Transparent" CornerRadius="14"
+                          Tapped="GuideHeader_Tapped" PointerEntered="GuideHeader_PointerEntered" PointerExited="GuideHeader_PointerExited">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Border Width="52" Height="52" CornerRadius="26" Background="{ThemeResource AccentFillColorDefaultBrush}">
-                            <FontIcon Glyph="&#xE897;" FontSize="22" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                        <Border Width="44" Height="44" CornerRadius="22" Background="{ThemeResource AccentFillColorDefaultBrush}">
+                            <FontIcon Glyph="&#xE897;" FontSize="20" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                             <TextBlock Text="Getting started with TapSync" Style="{StaticResource SubtitleTextBlockStyle}" />
-                            <TextBlock Text="What TapSync is, how it works, and how to set up your event"
-                                       Style="{StaticResource CaptionSecondaryTextStyle}" />
+                            <TextBlock x:Name="GuideSummaryText" Text="What TapSync is, how it works, and how to set up your event"
+                                       Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
                         </StackPanel>
-                        <Button Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource AccentButtonStyle}"
-                                Click="ReplayTourButton_Click">
+                        <Button Grid.Column="2" VerticalAlignment="Center" Click="ReplayTourButton_Click">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon Glyph="&#xE768;" FontSize="14" />
-                                <TextBlock Text="Replay welcome tour" />
+                                <TextBlock Text="Replay tour" />
                             </StackPanel>
                         </Button>
+                        <Button x:Name="GuideToggleButton" Grid.Column="3" Width="40" Height="36" Padding="0" VerticalAlignment="Center"
+                                Click="GuideToggleButton_Click" AutomationProperties.Name="Show guide">
+                            <FontIcon x:Name="GuideChevron" Glyph="&#xE70D;" FontSize="14" RenderTransformOrigin="0.5,0.5">
+                                <FontIcon.RenderTransform>
+                                    <RotateTransform x:Name="GuideChevronRotation" />
+                                </FontIcon.RenderTransform>
+                            </FontIcon>
+                        </Button>
                     </Grid>
+
+                    <StackPanel x:Name="GuideBody" Spacing="22" Padding="24,6,24,24" Visibility="Collapsed"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                        <StackPanel.Transitions>
+                            <TransitionCollection>
+                                <EntranceThemeTransition FromVerticalOffset="-12" IsStaggeringEnabled="False" />
+                            </TransitionCollection>
+                        </StackPanel.Transitions>
 
                     <!-- What it is -->
                     <StackPanel Spacing="6">
@@ -141,6 +159,7 @@
                                        Style="{StaticResource CaptionSecondaryTextStyle}" />
                         </StackPanel>
                         <ItemsControl x:Name="EventDayList" ItemTemplate="{StaticResource GuideActionTemplate}" />
+                    </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </Border>

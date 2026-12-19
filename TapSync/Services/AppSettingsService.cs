@@ -33,6 +33,9 @@ namespace TapSync.Services
         /// <summary>False until the welcome tour has been finished or skipped once.</summary>
         public bool HasCompletedOnboarding { get; set; }
 
+        /// <summary>Whether the getting-started guide in Settings is expanded (collapsed by default).</summary>
+        public bool SettingsGuideExpanded { get; set; }
+
         // ---- Built-in browser ----
 
         /// <summary>Search engine used for anything typed in the address bar that isn't an address.</summary>

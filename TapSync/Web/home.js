@@ -37,9 +37,6 @@
         });
     });
 
-    // Focus the search box on a fresh tab, like a browser's new-tab page.
-    if (!location.hash) {
-        box.focus({ preventScroll: true });
-        window.scrollTo(0, 0);
-    }
+    // No autofocus here: TapSync focuses its address bar for new tabs, and a focused box in the
+    // page makes the browser scroll down to it when the window is activated.
 })();

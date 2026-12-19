@@ -35,6 +35,48 @@ namespace TapSync.Views
 
         private void ReplayTourButton_Click(object sender, RoutedEventArgs e) => App.Shell?.ShowOnboarding();
 
+        // ---- Collapsible guide ----
+
+        private void SetGuideExpanded(bool expanded, bool save)
+        {
+            GuideBody.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+            GuideChevronRotation.Angle = expanded ? 180 : 0;
+            GuideHeader.CornerRadius = expanded ? new CornerRadius(14, 14, 0, 0) : new CornerRadius(14);
+            GuideSummaryText.Text = expanded
+                ? "What TapSync is, how it works, and how to set up your event"
+                : "New here? Open the guide to learn how TapSync works and how to set up your event.";
+
+            var label = expanded ? "Hide guide" : "Show guide";
+            ToolTipService.SetToolTip(GuideToggleButton, label);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(GuideToggleButton, label);
+
+            if (save)
+            {
+                _settings.UpdateQuietly(s => s.SettingsGuideExpanded = expanded);
+            }
+        }
+
+        private void ToggleGuide() => SetGuideExpanded(GuideBody.Visibility != Visibility.Visible, save: true);
+
+        private void GuideToggleButton_Click(object sender, RoutedEventArgs e) => ToggleGuide();
+
+        private void GuideHeader_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+        {
+            // Clicks on the header's own buttons are handled by those buttons.
+            for (var d = e.OriginalSource as DependencyObject; d != null && d != GuideHeader; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
+            {
+                if (d is ButtonBase) return;
+            }
+            ToggleGuide();
+        }
+
+        private void GuideHeader_PointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e) =>
+            // A faint grey works on both light and dark themes.
+            GuideHeader.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(0x18, 0x80, 0x80, 0x80));
+
+        private void GuideHeader_PointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e) =>
+            GuideHeader.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+
         private void LoadFromSettings()
         {
             _loading = true;
@@ -48,6 +90,7 @@ namespace TapSync.Views
 
             UpdatePictureOptions();
             _ = RefreshPreviewAsync();
+            SetGuideExpanded(s.SettingsGuideExpanded, save: false);
 
             // Browser
             if (SearchEngineComboBox.Items.Count == 0)
