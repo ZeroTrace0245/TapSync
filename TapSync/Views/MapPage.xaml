@@ -13,16 +13,36 @@
         </Style>
     </Page.Resources>
 
-    <ScrollViewer>
-        <StackPanel MaxWidth="{StaticResource PageMaxWidth}" Padding="{StaticResource PagePadding}" Spacing="12">
-            <StackPanel>
-                <TextBlock Text="Live Heatmap" Style="{StaticResource PageHeaderTextStyle}" />
-                <TextBlock Text="How full each zone is right now, worked out from gate taps."
-                           Style="{StaticResource PageSubtitleTextStyle}" Margin="0" />
-            </StackPanel>
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Key="Escape" Invoked="Escape_Invoked" />
+    </Page.KeyboardAccelerators>
+
+    <ScrollViewer x:Name="PageScroller">
+        <StackPanel x:Name="PageStack" MaxWidth="{StaticResource PageMaxWidth}" Padding="{StaticResource PagePadding}" Spacing="12">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock x:Name="HeaderText" Text="Live Heatmap" Style="{StaticResource PageHeaderTextStyle}" />
+                    <TextBlock x:Name="SubtitleText" Text="How full each zone is right now, worked out from gate taps."
+                               Style="{StaticResource PageSubtitleTextStyle}" Margin="0" />
+                </StackPanel>
+
+                <!-- Wall display only: a big clock and a way out -->
+                <StackPanel x:Name="WallClockPanel" Grid.Column="1" Visibility="Collapsed" Orientation="Horizontal"
+                            Spacing="16" VerticalAlignment="Center">
+                    <TextBlock x:Name="WallClockText" FontSize="40" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button x:Name="CloseWallButton" Click="CloseWall_Click" VerticalAlignment="Center"
+                            AutomationProperties.Name="Close wall display" ToolTipService.ToolTip="Close wall display (Esc)">
+                        <FontIcon Glyph="&#xE73F;" FontSize="16" />
+                    </Button>
+                </StackPanel>
+            </Grid>
 
             <!-- Toolbar -->
-            <Border Style="{StaticResource CardBorderStyle}" Padding="12">
+            <Border x:Name="Toolbar" Style="{StaticResource CardBorderStyle}" Padding="12">
                 <Grid ColumnSpacing="8" RowSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -63,14 +83,46 @@
                                 <TextBlock Text="Edit layout" />
                             </StackPanel>
                         </ToggleButton>
-                        <Button AutomationProperties.Name="Floor plan options" ToolTipService.ToolTip="Floor plan picture and layout">
+                        <Button x:Name="HistoryButton" AutomationProperties.Name="History"
+                                ToolTipService.ToolTip="Replay the day, or export each zone's busiest moments">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon Glyph="&#xE8B9;" FontSize="14" />
-                                <TextBlock Text="Floor plan" />
+                                <FontIcon Glyph="&#xE81C;" FontSize="14" />
+                                <TextBlock Text="History" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuFlyoutItem Text="Replay the day" Click="StartReplay_Click">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="&#xE768;" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem Text="Export peak report…" Click="ExportReport_Click">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="&#xE9F9;" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button AutomationProperties.Name="View options" ToolTipService.ToolTip="Movement arrows, alert sound, gate warnings and floor plan picture">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE713;" FontSize="14" />
+                                <TextBlock Text="View" />
                             </StackPanel>
                             <Button.Flyout>
                                 <Flyout Placement="BottomEdgeAlignedRight">
                                     <StackPanel Width="300" Spacing="12">
+                                        <ToggleSwitch x:Name="ShowFlowSwitch" Header="Movement arrows"
+                                                      OnContent="Show where people are moving" OffContent="Hidden"
+                                                      Toggled="ShowFlow_Toggled" />
+                                        <ToggleSwitch x:Name="AlertSoundSwitch" Header="Alert sound"
+                                                      OnContent="Beep when a zone needs attention" OffContent="Silent"
+                                                      Toggled="AlertSound_Toggled" />
+                                        <NumberBox x:Name="GateQuietBox" Header="Warn when a gate is quiet for (minutes)"
+                                                   Minimum="1" Maximum="240" SpinButtonPlacementMode="Compact"
+                                                   ValueChanged="GateQuiet_Changed"
+                                                   ToolTipService.ToolTip="A gate with no taps for this long, while other gates are busy, may have a reader that's unplugged" />
+                                        <MenuFlyoutSeparator />
                                         <TextBlock Text="Floor plan" Style="{StaticResource BodyStrongTextBlockStyle}" />
                                         <TextBlock Text="Put a picture of your venue under the zones. Wide pictures (16:9) fit best."
                                                    Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
@@ -80,19 +132,66 @@
                                         </StackPanel>
                                         <Slider x:Name="FloorPlanOpacitySlider" Header="Picture visibility" Minimum="10" Maximum="100"
                                                 StepFrequency="5" ValueChanged="FloorPlanOpacity_Changed" />
-                                        <MenuFlyoutSeparator />
                                         <Button Content="Reset zone layout" Click="ResetLayout_Click"
                                                 ToolTipService.ToolTip="Put every zone back where it started" />
                                     </StackPanel>
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
+                        <Button x:Name="WallDisplayButton" Click="WallDisplay_Click"
+                                ToolTipService.ToolTip="Open a full-screen heatmap for a big screen in the control room. Uses a second screen if there is one.">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE7F4;" FontSize="14" />
+                                <TextBlock Text="Wall display" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </Border>
 
+            <!-- Replay -->
+            <Border x:Name="ReplayBar" Style="{StaticResource CardBorderStyle}" Padding="12" Visibility="Collapsed">
+                <Grid ColumnSpacing="12" RowSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="ReplayPlayButton" Click="ReplayPlay_Click" VerticalAlignment="Center"
+                            AutomationProperties.Name="Play replay">
+                        <FontIcon x:Name="ReplayPlayIcon" Glyph="&#xE768;" FontSize="14" />
+                    </Button>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <Slider x:Name="ReplaySlider" Minimum="0" Maximum="1000" StepFrequency="1"
+                                IsThumbToolTipEnabled="False" ValueChanged="ReplaySlider_Changed"
+                                AutomationProperties.Name="Replay time" />
+                        <Grid>
+                            <TextBlock x:Name="ReplayStartText" Style="{StaticResource CaptionSecondaryTextStyle}" />
+                            <TextBlock x:Name="ReplayEndText" Style="{StaticResource CaptionSecondaryTextStyle}" HorizontalAlignment="Right" />
+                        </Grid>
+                    </StackPanel>
+                    <TextBlock x:Name="ReplayTimeText" Grid.Column="2" Style="{StaticResource SubtitleTextBlockStyle}"
+                               VerticalAlignment="Center" MinWidth="110" TextAlignment="Center" />
+                    <ComboBox x:Name="ReplaySpeedComboBox" Grid.Column="3" SelectedIndex="1" VerticalAlignment="Center"
+                              AutomationProperties.Name="Replay speed" ToolTipService.ToolTip="How fast the replay plays">
+                        <ComboBoxItem Content="10×" Tag="10" />
+                        <ComboBoxItem Content="60×" Tag="60" />
+                        <ComboBoxItem Content="300×" Tag="300" />
+                    </ComboBox>
+                    <Button Grid.Column="4" Content="Back to live" Click="StopReplay_Click" VerticalAlignment="Center"
+                            Style="{StaticResource AccentButtonStyle}" />
+                </Grid>
+            </Border>
+
+            <InfoBar x:Name="HistoryInfoBar" IsOpen="False" IsClosable="True" />
+
+            <!-- Crowd alerts -->
+            <StackPanel x:Name="AlertsPanel" Spacing="8" />
+
             <!-- Stats -->
-            <Grid ColumnSpacing="12">
+            <Grid x:Name="StatsGrid" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
@@ -135,6 +234,7 @@
                     <Image x:Name="FloorPlanImage" Stretch="Fill" Visibility="Collapsed" />
                     <Canvas x:Name="GridCanvas" IsHitTestVisible="False" />
                     <Canvas x:Name="PlanCanvas" Background="Transparent" />
+                    <Canvas x:Name="FlowCanvas" IsHitTestVisible="False" />
 
                     <!-- Legend -->
                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Padding="12,8"
@@ -168,6 +268,10 @@
                                         Background="{ThemeResource SubtleFillColorSecondaryBrush}" />
                                 <TextBlock Text="Closed right now" Style="{StaticResource CaptionSecondaryTextStyle}" />
                             </StackPanel>
+                            <StackPanel x:Name="FlowLegend" Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE72A;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Width="14" />
+                                <TextBlock Text="People moving, last 10 min" Style="{StaticResource CaptionSecondaryTextStyle}" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -185,7 +289,7 @@
                 </Grid>
             </Border>
 
-            <Grid ColumnSpacing="12">
+            <Grid x:Name="ListsGrid" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />

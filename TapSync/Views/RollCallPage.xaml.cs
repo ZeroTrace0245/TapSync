@@ -54,7 +54,7 @@ namespace TapSync.Views
 
     public sealed partial class RollCallPage : Page
     {
-        private readonly MockDataService _data = MockDataService.GetInstance();
+        private readonly VenueData _data = VenueData.GetInstance();
         private readonly DispatcherQueueTimer _clock;
         private string _filter = "All";
 

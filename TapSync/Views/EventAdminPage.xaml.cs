@@ -41,7 +41,7 @@ namespace TapSync.Views
     {
         private static readonly string[] EventStatuses = { "Planning", "Active", "Completed", "Archived" };
 
-        private readonly MockDataService _data = MockDataService.GetInstance();
+        private readonly VenueData _data = VenueData.GetInstance();
 
         public EventAdminPage()
         {

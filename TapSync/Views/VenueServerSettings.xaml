@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Venue server: work alone, host the venue server on this PC, or connect to one. -->
+<UserControl
+    x:Class="TapSync.Views.VenueServerSettings"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="4">
+        <TextBlock Text="Venue server" Style="{StaticResource SectionHeaderTextStyle}" />
+
+        <!-- How this device works with others -->
+        <Border Style="{StaticResource SettingsCardStyle}">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xE968;" Style="{StaticResource SettingsIconStyle}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Sync with other devices" />
+                    <TextBlock Text="Every TapSync device at the event shares one copy of the data through a venue server on the venue's own network. No internet needed."
+                               Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ComboBox x:Name="ModeComboBox" Grid.Column="2" MinWidth="240" VerticalAlignment="Center"
+                          AutomationProperties.Name="Venue server mode" SelectionChanged="ModeComboBox_SelectionChanged">
+                    <ComboBoxItem Content="Off: this device works alone" Tag="Off" />
+                    <ComboBoxItem Content="Host the venue server on this PC" Tag="Host" />
+                    <ComboBoxItem Content="Connect to a venue server" Tag="Connect" />
+                </ComboBox>
+            </Grid>
+        </Border>
+
+        <!-- Connection status, for both hosting and connecting -->
+        <InfoBar x:Name="StatusBar" IsOpen="False" IsClosable="False" Margin="0,0,0,0" />
+
+        <!-- Hosting -->
+        <StackPanel x:Name="HostPanel" Spacing="4" Visibility="Collapsed">
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE774;" Style="{StaticResource SettingsIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Port" />
+                        <TextBlock Text="Other devices connect to this PC on this port. The first time, Windows asks whether to allow it on your network: choose private networks."
+                                   Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <NumberBox x:Name="PortBox" Minimum="1024" Maximum="65535" Width="120" SpinButtonPlacementMode="Hidden"
+                                   AutomationProperties.Name="Port" ValueChanged="PortBox_ValueChanged" />
+                        <Button x:Name="ApplyPortButton" Content="Restart server" IsEnabled="False" Click="ApplyPort_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel Spacing="14">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE71B;" Style="{StaticResource SettingsIconStyle}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="Connect other devices" />
+                            <TextBlock Text="On each other device, open Settings > Venue server, choose &quot;Connect to a venue server&quot; and enter an address and the venue key."
+                                       Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="44,0,0,0" ColumnSpacing="16" RowSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Text="Address" Style="{StaticResource CaptionSecondaryTextStyle}" VerticalAlignment="Top" Margin="0,4,0,0" />
+                        <ItemsControl x:Name="AddressList" Grid.Column="1">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
+                                        <TextBlock Text="{x:Bind}" FontFamily="Consolas" FontSize="15" IsTextSelectionEnabled="True" VerticalAlignment="Center" />
+                                        <Button Tag="{x:Bind}" Click="CopyAddress_Click" Padding="6,3"
+                                                AutomationProperties.Name="Copy address" ToolTipService.ToolTip="Copy">
+                                            <FontIcon Glyph="&#xE8C8;" FontSize="12" />
+                                        </Button>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Grid.Row="1" Text="Venue key" Style="{StaticResource CaptionSecondaryTextStyle}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <TextBlock x:Name="KeyText" FontFamily="Consolas" FontSize="18" FontWeight="SemiBold"
+                                       IsTextSelectionEnabled="True" VerticalAlignment="Center" />
+                            <Button Click="CopyKey_Click" Padding="6,3" AutomationProperties.Name="Copy venue key" ToolTipService.ToolTip="Copy">
+                                <FontIcon Glyph="&#xE8C8;" FontSize="12" />
+                            </Button>
+                            <Button Content="New key" Click="NewKey_Click"
+                                    ToolTipService.ToolTip="Make a new key, for example if the old one got out. Every other device has to enter the new one." />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel Spacing="10">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE8CC;" Style="{StaticResource SettingsIconStyle}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="DevicesTitle" Text="Connected devices" />
+                            <TextBlock Text="Devices using this server right now, this PC included."
+                                       Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <HyperlinkButton Grid.Column="2" Content="Open status page" Click="OpenStatusPage_Click" VerticalAlignment="Center" />
+                    </Grid>
+                    <ItemsControl x:Name="DeviceList" Margin="44,0,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2">
+                                    <Ellipse Width="8" Height="8" Fill="#22C55E" VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Bind}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE8B7;" Style="{StaticResource SettingsIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Event data" />
+                        <TextBlock x:Name="DataFolderText" Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Open folder" Click="OpenDataFolder_Click" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <!-- Connecting -->
+        <Border x:Name="ConnectPanel" Style="{StaticResource SettingsCardStyle}" Visibility="Collapsed">
+            <StackPanel Spacing="14">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE71B;" Style="{StaticResource SettingsIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Venue server to use" />
+                        <TextBlock Text="The address and key are shown in Settings on the PC hosting the server, and on its status page."
+                                   Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+                <Grid Margin="44,0,0,0" ColumnSpacing="8" RowSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="AddressBox" Header="Address" PlaceholderText="e.g. 192.168.1.20:5180" />
+                    <PasswordBox x:Name="KeyBox" Grid.Column="1" Header="Venue key" PlaceholderText="e.g. K7Q2-9XMP-4TRA"
+                                 PasswordRevealMode="Peek" />
+                    <Button x:Name="ConnectButton" Grid.Column="2" Content="Connect" Style="{StaticResource AccentButtonStyle}"
+                            VerticalAlignment="Bottom" Click="Connect_Click" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

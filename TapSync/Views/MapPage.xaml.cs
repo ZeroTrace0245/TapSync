@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Navigation;
 using Microsoft.UI.Xaml.Shapes;
 using Microsoft.Windows.Storage.Pickers;
 using TapSync.Models;
@@ -53,9 +54,13 @@ namespace TapSync.Views
         private const int FeedLength = 12;
         private const int MaxMovingDots = 16;
 
-        private readonly MockDataService _data = MockDataService.GetInstance();
+        private readonly VenueData _data = VenueData.GetInstance();
         private readonly GateSimulationService _simulation = GateSimulationService.Instance;
         private readonly AppSettingsService _settings = AppSettingsService.Instance;
+        private readonly CrowdWatchService _watch = CrowdWatchService.Instance;
+
+        /// <summary>Navigation parameter that opens the page as the full-screen wall display.</summary>
+        public const string WallParameter = "wall";
 
         private readonly Dictionary<string, ZoneVisual> _visuals = new();
         private readonly List<TapRow> _feed = new();
@@ -65,6 +70,21 @@ namespace TapSync.Views
         private string _filter = "All";
         private int _movingDots;
         private string? _loadedPlanPath;
+        private int _ticks;
+        private bool _wall;
+        private DispatcherQueueTimer? _clockTimer;
+        private readonly Dictionary<string, InfoBar> _alertBars = new();
+
+        // Replay: while _moment is set, the plan shows that moment instead of now.
+        private VenueHistory? _history;
+        private VenueMoment? _moment;
+        private DateTime _replayTime;
+        private DispatcherQueueTimer? _replayTimer;
+        private bool _movingSlider;
+        private bool Replaying => _moment != null;
+
+        private static readonly Color QuietGateColor = Color.FromArgb(255, 245, 158, 11);
+        private static readonly Color GateLightColor = Color.FromArgb(255, 34, 211, 238);
 
         public MapPage()
         {
@@ -81,17 +101,36 @@ namespace TapSync.Views
             _data.GateTapped += Data_GateTapped;
             _data.DataChanged += Data_DataChanged;
             _simulation.RunningChanged += Simulation_RunningChanged;
+            _watch.AlertsChanged += Watch_AlertsChanged;
+            _watch.GateHealthChanged += Watch_GateHealthChanged;
+            _watch.AddViewer();
 
             _refreshTimer = DispatcherQueue.CreateTimer();
             _refreshTimer.Interval = TimeSpan.FromMilliseconds(500);
-            _refreshTimer.Tick += (_, _) => { if (_dirty) RefreshNumbers(); };
+            _refreshTimer.Tick += (_, _) =>
+            {
+                // Numbers follow taps quickly; fill rates and arrows also drift with time, so
+                // redraw those every couple of seconds even when nobody tapped.
+                if (_dirty || ++_ticks % 4 == 0)
+                {
+                    RefreshNumbers();
+                    DrawFlows();
+                }
+            };
             _refreshTimer.Start();
+
+            ShowFlowSwitch.IsOn = _settings.Current.HeatmapShowFlow;
+            AlertSoundSwitch.IsOn = _settings.Current.HeatmapAlertSound;
+            GateQuietBox.Value = _settings.Current.GateQuietMinutes;
 
             foreach (var tap in _data.RecentTaps.Take(FeedLength).Reverse()) AddToFeed(tap);
 
             FloorPlanOpacitySlider.Value = _settings.Current.FloorPlanOpacity * 100;
             UpdateSimulationButton();
             RebuildPlan();
+            _watch.Check();
+            _watch.CheckGates();
+            RenderAlerts();
             await LoadFloorPlanAsync();
         }
 
@@ -100,8 +139,19 @@ namespace TapSync.Views
             _data.GateTapped -= Data_GateTapped;
             _data.DataChanged -= Data_DataChanged;
             _simulation.RunningChanged -= Simulation_RunningChanged;
+            _watch.AlertsChanged -= Watch_AlertsChanged;
+            _watch.GateHealthChanged -= Watch_GateHealthChanged;
+            _watch.RemoveViewer();
             _refreshTimer?.Stop();
+            _replayTimer?.Stop();
+            _clockTimer?.Stop();
             foreach (var visual in _visuals.Values) visual.Pulse?.Stop();
+        }
+
+        protected override void OnNavigatedTo(NavigationEventArgs e)
+        {
+            base.OnNavigatedTo(e);
+            if (e.Parameter as string == WallParameter) ApplyWallMode();
         }
 
         /// <summary>
@@ -114,6 +164,7 @@ namespace TapSync.Views
             if (!IsLoaded) return;
             if (ZoneSignature() != _zoneSignature) RebuildPlan();
             else RefreshNumbers();
+            RenderAlerts(); // a zone may have been held or resumed, here or on another device
         });
 
         private string _zoneSignature = "";
@@ -132,16 +183,21 @@ namespace TapSync.Views
 
         private void PlanHost_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            // Keep the plan roughly 2:1 so a floor plan picture isn't squashed.
-            double wanted = Math.Clamp(e.NewSize.Width * 0.5, 360, 620);
-            if (Math.Abs(PlanHost.Height - wanted) > 1)
+            // Keep the plan roughly 2:1 so a floor plan picture isn't squashed. The wall display
+            // instead gives the plan all the height the screen has left.
+            if (!_wall)
             {
-                PlanHost.Height = wanted;
-                return;
+                double wanted = Math.Clamp(e.NewSize.Width * 0.5, 360, 620);
+                if (Math.Abs(PlanHost.Height - wanted) > 1)
+                {
+                    PlanHost.Height = wanted;
+                    return;
+                }
             }
 
             DrawGrid();
             foreach (var visual in _visuals.Values) PositionZone(visual);
+            DrawFlows();
         }
 
         private double PlanWidth => PlanCanvas.ActualWidth;
@@ -180,7 +236,8 @@ namespace TapSync.Views
             public required Border Bar;
             public required Border BarFill;
             public required Border ResizeHandle;
-            public readonly Dictionary<string, (Border Pill, SolidColorBrush Brush)> Gates = new();
+            public required Border HoldBadge;
+            public readonly Dictionary<string, (Border Pill, SolidColorBrush Brush, Ellipse Light)> Gates = new();
             public Storyboard? Pulse;
             public Color BaseGateColor;
         }
@@ -248,10 +305,23 @@ namespace TapSync.Views
             };
             ToolTipService.SetToolTip(handle, "Drag to resize");
 
+            // "On hold" tag in the corner while entries are stopped.
+            var holdLabel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+            holdLabel.Children.Add(new FontIcon { Glyph = "\uE769", FontSize = 10, Foreground = new SolidColorBrush(Colors.Black) });
+            holdLabel.Children.Add(new TextBlock { Text = "On hold", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.Black) });
+            var holdBadge = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(255, 245, 158, 11)), CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(7, 2, 8, 3), Margin = new Thickness(0, 8, 8, 0),
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                Child = holdLabel, Visibility = Visibility.Collapsed, IsHitTestVisible = false
+            };
+
             root.Children.Add(glow);
             root.Children.Add(area);
             root.Children.Add(text);
             root.Children.Add(bar);
+            root.Children.Add(holdBadge);
             root.Children.Add(handle);
             Canvas.SetZIndex(root, 1);
             PlanCanvas.Children.Add(root);
@@ -259,7 +329,7 @@ namespace TapSync.Views
             var visual = new ZoneVisual
             {
                 Zone = zone, Layout = layout, Root = root, Area = area, Glow = glow,
-                NameText = name, CountText = count, DetailText = detail, Bar = bar, BarFill = barFill, ResizeHandle = handle,
+                NameText = name, CountText = count, DetailText = detail, Bar = bar, BarFill = barFill, ResizeHandle = handle, HoldBadge = holdBadge,
                 BaseGateColor = Dark ? Color.FromArgb(235, 30, 41, 59) : Color.FromArgb(240, 255, 255, 255)
             };
             name.Text = zone.Name;
@@ -271,7 +341,8 @@ namespace TapSync.Views
                 var brush = new SolidColorBrush(visual.BaseGateColor);
                 var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
                 // The little light on a reader.
-                label.Children.Add(new Ellipse { Width = 6, Height = 6, Fill = new SolidColorBrush(Color.FromArgb(255, 34, 211, 238)), VerticalAlignment = VerticalAlignment.Center });
+                var light = new Ellipse { Width = 6, Height = 6, Fill = new SolidColorBrush(GateLightColor), VerticalAlignment = VerticalAlignment.Center };
+                label.Children.Add(light);
                 label.Children.Add(new TextBlock { Text = gate, FontSize = 10, Foreground = TextBrush(0.9) });
                 var pill = new Border
                 {
@@ -282,7 +353,7 @@ namespace TapSync.Views
                 };
                 Canvas.SetZIndex(pill, 5);
                 PlanCanvas.Children.Add(pill);
-                visual.Gates[gate] = (pill, brush);
+                visual.Gates[gate] = (pill, brush, light);
             }
 
             root.Tapped += (_, e) => { if (!_editing) ShowPeopleInside(visual); e.Handled = true; };
@@ -304,11 +375,14 @@ namespace TapSync.Views
             v.Root.Width = r.Width;
             v.Root.Height = r.Height;
             v.DetailText.Visibility = r.Height < 104 ? Visibility.Collapsed : Visibility.Visible;
-            v.CountText.FontSize = r.Height < 90 || r.Width < 140 ? 16 : 22;
+            // Bigger zones (and the wall display) get bigger type, so it reads from a distance.
+            v.NameText.FontSize = Math.Clamp(r.Height / 11, 14, 26);
+            v.CountText.FontSize = r.Height < 90 || r.Width < 140 ? 16 : Math.Clamp(r.Height / 6, 22, 48);
+            v.DetailText.FontSize = Math.Clamp(r.Height / 17, 12, 18);
             UpdateBar(v);
 
             int n = v.Gates.Count, i = 0;
-            foreach (var (pill, _) in v.Gates.Values)
+            foreach (var (pill, _, _) in v.Gates.Values)
             {
                 pill.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 double x = r.X + r.Width * (i + 1) / (n + 1) - pill.DesiredSize.Width / 2;
@@ -328,8 +402,8 @@ namespace TapSync.Views
         private void RefreshNumbers()
         {
             _dirty = false;
-            var byZone = _data.GetPeopleByZone();
-            var now = DateTime.Now.TimeOfDay;
+            var byZone = PeopleByZone();
+            var now = Replaying ? _replayTime.ToLocalTime().TimeOfDay : DateTime.Now.TimeOfDay;
             int busiestCount = Math.Max(1, byZone.Count == 0 ? 1 : byZone.Values.Max(l => l.Count));
             var rows = new List<ZoneRow>();
             (string Name, double Ratio)? busiest = null;
@@ -342,6 +416,9 @@ namespace TapSync.Views
                 int total = people.Count;
                 int shown = _filter == "All" ? total : people.Count(a => a.Category == _filter);
                 bool open = !zone.HasTimeWindow || zone.IsOpenAt(now);
+                bool held = !Replaying && zone.EntriesHeld; // holds aren't kept in the log
+                var trend = Replaying ? default : _watch.GetTrend(zone);
+                string trendText = TrendText(zone, trend);
                 double ratio = zone.MaxOccupancy > 0 ? (double)total / zone.MaxOccupancy : (double)total / busiestCount * 0.6;
                 var heat = HeatColor(ratio);
 
@@ -359,20 +436,28 @@ namespace TapSync.Views
                     v.Area.Stroke = new SolidColorBrush(Color.FromArgb(160, 128, 128, 128));
                     v.Area.StrokeDashArray = new DoubleCollection { 4, 3 };
                 }
+                if (held)
+                {
+                    v.Area.Stroke = new SolidColorBrush(Color.FromArgb(255, 245, 158, 11));
+                    v.Area.StrokeDashArray = new DoubleCollection { 6, 3 };
+                }
+                v.HoldBadge.Visibility = held ? Visibility.Visible : Visibility.Collapsed;
 
                 v.CountText.Text = _filter == "All"
                     ? (zone.MaxOccupancy > 0 ? $"{total} / {zone.MaxOccupancy}" : $"{total}")
                     : $"{shown} {_filter}";
                 v.DetailText.Text = !open
-                    ? $"Closed · opens {MockDataService.FormatTime(zone.OpenFrom!.Value)}"
+                    ? $"Closed · opens {VenueData.FormatTime(zone.OpenFrom!.Value)}"
                     : _filter != "All"
                         ? $"{total} inside in total"
-                        : zone.MaxOccupancy > 0 ? $"{ratio:P0} full" : "No limit set";
+                        : held
+                            ? $"Entries on hold · {(zone.MaxOccupancy > 0 ? $"{ratio:P0} full" : $"{total} inside")}"
+                            : (zone.MaxOccupancy > 0 ? $"{ratio:P0} full" : "No limit set") + (trendText.Length > 0 ? $" · {trendText}" : "");
                 v.BarFill.Background = new SolidColorBrush(open ? heat : Color.FromArgb(160, 128, 128, 128));
                 v.Bar.Tag = zone.MaxOccupancy > 0 ? Math.Min(1, ratio) : 0.0;
                 v.Bar.Visibility = zone.MaxOccupancy > 0 ? Visibility.Visible : Visibility.Collapsed;
                 UpdateBar(v);
-                SetPulse(v, open && zone.MaxOccupancy > 0 && ratio >= 0.9);
+                SetPulse(v, open && !held && zone.MaxOccupancy > 0 && ratio >= 0.9);
 
                 // The list and the stats
                 if (zone.MaxOccupancy > 0 && ratio >= 0.8) nearlyFull++;
@@ -385,8 +470,9 @@ namespace TapSync.Views
                     Percent = zone.MaxOccupancy > 0 ? Math.Min(100, ratio * 100) : 0,
                     Brush = new SolidColorBrush(open ? heat : Colors.Gray),
                     Detail = !open
-                        ? $"Closed until {MockDataService.FormatTime(zone.OpenFrom!.Value)} · {string.Join(", ", zone.AllowedCategories)}"
-                        : $"{(zone.MaxOccupancy > 0 ? $"{ratio:P0} full" : "No limit")} · {CategoryBreakdown(people)}"
+                        ? $"Closed until {VenueData.FormatTime(zone.OpenFrom!.Value)} · {string.Join(", ", zone.AllowedCategories)}"
+                        : $"{(held ? "Entries on hold · " : "")}{(zone.MaxOccupancy > 0 ? $"{ratio:P0} full" : "No limit")} · " +
+                          $"{(trendText.Length > 0 && !held ? trendText + " · " : "")}{CategoryBreakdown(people)}"
                 });
             }
 
@@ -400,10 +486,38 @@ namespace TapSync.Views
             BusiestDetail.Text = busiest != null ? $"{busiest.Value.Ratio:P0} full" : "";
             NearlyFullText.Text = nearlyFull.ToString();
             var since = DateTime.UtcNow.AddMinutes(-10);
-            DeniedText.Text = _data.GetAccessLogs(_data.GetCurrentEvent().Id)
-                                   .Count(l => l.Status == "Denied" && l.AccessTime >= since).ToString();
+            DeniedText.Text = _moment != null
+                ? _moment.TurnedAway.ToString()
+                : _data.GetAccessLogs(_data.GetCurrentEvent().Id)
+                       .Count(l => l.Status == "Denied" && l.AccessTime >= since).ToString();
 
             UpdateCrowdButton();
+            UpdateHoldBars();
+            UpdateGateLights();
+        }
+
+        /// <summary>Who is in each zone: right now, or at the replay's moment.</summary>
+        private Dictionary<string, List<Attendee>> PeopleByZone()
+        {
+            if (_moment == null) return _data.GetPeopleByZone();
+            var byId = _data.GetAllAttendees().ToDictionary(a => a.Id);
+            return _moment.PeopleByZone.ToDictionary(
+                p => p.Key,
+                p => p.Value.Select(id => byId.TryGetValue(id, out var a) ? a : RemovedGuest).ToList());
+        }
+
+        /// <summary>Stands in for someone who was there at the time but has since been removed.</summary>
+        private static readonly Attendee RemovedGuest = new() { Id = "", FirstName = "Removed", LastName = "guest", Category = "General" };
+
+        /// <summary>"full in about 4 minutes", "+6 a minute", "emptying, 3 a minute", or nothing when steady.</summary>
+        private static string TrendText(Zone zone, ZoneTrend trend)
+        {
+            if (trend.PerMinute is not double rate) return "";
+            if (trend.MinutesToFull is double already && already <= 0.05) return ""; // full now: the count says so
+            if (trend.MinutesToFull is double m && m <= 30) return $"full in {CrowdWatchService.FormatMinutes(m)}";
+            if (rate >= 1) return $"+{rate:0} a minute";
+            if (rate <= -1) return $"emptying, {-rate:0} a minute";
+            return "steady";
         }
 
         private static string CategoryBreakdown(List<Attendee> people)
@@ -481,6 +595,7 @@ namespace TapSync.Views
 
         private void AnimateTap(GateTap tap)
         {
+            if (Replaying) return;
             var zoneName = tap.Kind == GateTapKind.Left ? tap.FromZone : tap.ToZone;
             if (zoneName == null || !_visuals.TryGetValue(zoneName, out var target)) return;
 
@@ -568,14 +683,18 @@ namespace TapSync.Views
             // The zone may have just been redrawn (it's no longer on screen) or the page is closing.
             if (!IsLoaded || v.Root.XamlRoot == null || !_visuals.TryGetValue(v.Zone.Name, out var current) || current != v) return;
 
-            var people = _data.GetPeopleByZone().TryGetValue(v.Zone.Name, out var list) ? list : new List<Attendee>();
+            var people = PeopleByZone().TryGetValue(v.Zone.Name, out var list) ? list : new List<Attendee>();
             if (_filter != "All") people = people.Where(p => p.Category == _filter).ToList();
 
             var panel = new StackPanel { Width = 280, Spacing = 10 };
-            panel.Children.Add(new TextBlock { Text = v.Zone.Name, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] });
             panel.Children.Add(new TextBlock
             {
-                Text = people.Count == 0 ? "Nobody inside right now." : $"{people.Count} inside · {CategoryBreakdown(people)}",
+                Text = Replaying ? $"{v.Zone.Name} at {_replayTime.ToLocalTime():t}" : v.Zone.Name,
+                Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"]
+            });
+            panel.Children.Add(new TextBlock
+            {
+                Text = people.Count == 0 ? (Replaying ? "Nobody inside then." : "Nobody inside right now.") : $"{people.Count} inside · {CategoryBreakdown(people)}",
                 Style = (Style)Application.Current.Resources["CaptionSecondaryTextStyle"], TextWrapping = TextWrapping.Wrap
             });
 
@@ -593,15 +712,29 @@ namespace TapSync.Views
                 panel.Children.Add(new ScrollViewer { MaxHeight = 260, Content = names });
             }
 
-            var rollCall = new HyperlinkButton { Content = "Open roll call", Padding = new Thickness(0) };
+            // Not FlyoutPlacementMode.Auto: WinUI rejects it here with "The parameter is incorrect".
+            // Right still moves to another side when there's no room.
+            var flyout = new Flyout { Content = panel, Placement = FlyoutPlacementMode.Right };
+
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+            var hold = new Button { Content = v.Zone.EntriesHeld ? "Resume entries" : "Hold entries" };
+            ToolTipService.SetToolTip(hold, v.Zone.EntriesHeld
+                ? "Let people into this zone again"
+                : "Stop new people coming in: its gates turn everyone away until you resume. People inside can still leave.");
+            hold.Click += (_, _) =>
+            {
+                flyout.Hide();
+                _data.SetEntriesHeld(v.Zone, !v.Zone.EntriesHeld);
+            };
+            if (!Replaying) actions.Children.Add(hold);
+            var rollCall = new HyperlinkButton { Content = "Open roll call", VerticalAlignment = VerticalAlignment.Center };
             rollCall.Click += (_, _) => App.Shell?.NavigateTo("RollCall");
-            panel.Children.Add(rollCall);
+            actions.Children.Add(rollCall);
+            panel.Children.Add(actions);
 
             try
             {
-                // Not FlyoutPlacementMode.Auto: WinUI rejects it here with "The parameter is incorrect".
-                // Right still moves to another side when there's no room.
-                new Flyout { Content = panel, Placement = FlyoutPlacementMode.Right }.ShowAt(v.Root);
+                flyout.ShowAt(v.Root);
             }
             catch (ArgumentException ex)
             {
@@ -619,6 +752,7 @@ namespace TapSync.Views
             _editing = EditLayoutToggle.IsChecked == true;
             EditHint.IsOpen = _editing;
             foreach (var visual in _visuals.Values) ApplyEditMode(visual);
+            DrawFlows(); // arrows get in the way while dragging zones
         }
 
         private void ApplyEditMode(ZoneVisual v)
@@ -637,6 +771,7 @@ namespace TapSync.Views
             l.X = Math.Clamp(l.X + e.Delta.Translation.X / PlanWidth, 0, 1 - l.Width);
             l.Y = Math.Clamp(l.Y + e.Delta.Translation.Y / PlanHeight, 0, 1 - l.Height);
             PositionZone(v);
+            DrawFlows();
         }
 
         private void ResizeZone(ZoneVisual v, ManipulationDeltaRoutedEventArgs e)
@@ -647,6 +782,7 @@ namespace TapSync.Views
             l.Width = Math.Clamp(l.Width + e.Delta.Translation.X / PlanWidth, ZoneLayoutService.MinSize, 1 - l.X);
             l.Height = Math.Clamp(l.Height + e.Delta.Translation.Y / PlanHeight, ZoneLayoutService.MinSize, 1 - l.Y);
             PositionZone(v);
+            DrawFlows();
         }
 
         private async void ResetLayout_Click(object sender, RoutedEventArgs e)
@@ -655,6 +791,7 @@ namespace TapSync.Views
                     "Every zone goes back to its starting place and size on the floor plan.", "Reset")) return;
             ZoneLayoutService.ResetAll();
             RebuildPlan();
+            DrawFlows();
         }
 
         // ------------------------------------------------------------ Floor plan picture
@@ -815,6 +952,457 @@ namespace TapSync.Views
             FeedList.ItemsSource = null;
             FeedList.ItemsSource = _feed;
             FeedEmptyText.Visibility = Visibility.Collapsed;
+        }
+
+        // ------------------------------------------------------------ Movement arrows
+
+        /// <summary>
+        /// Arrows between zones, thicker for more people, from gate taps in the last 10 minutes.
+        /// Two-way traffic gets two arrows side by side.
+        /// </summary>
+        private void DrawFlows()
+        {
+            FlowCanvas.Children.Clear();
+            bool show = _settings.Current.HeatmapShowFlow;
+            FlowLegend.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (!show || PlanWidth <= 0 || _editing) return;
+
+            var source = _moment != null
+                ? _moment.Flows.Select(f => new ZoneFlow(f.From, f.To, f.Count)).ToList()
+                : _watch.GetFlows();
+            var flows = source
+                              .Where(f => f.Count >= 2 && _visuals.ContainsKey(f.From) && _visuals.ContainsKey(f.To))
+                              .Take(8)
+                              .ToList();
+            if (flows.Count == 0) return;
+
+            int busiest = flows.Max(f => f.Count);
+            var ink = Dark ? Color.FromArgb(215, 226, 232, 240) : Color.FromArgb(200, 30, 41, 59);
+            var labelBack = Dark ? Color.FromArgb(230, 15, 23, 42) : Color.FromArgb(235, 255, 255, 255);
+
+            foreach (var flow in flows)
+            {
+                var a = ZoneRect(_visuals[flow.From]);
+                var b = ZoneRect(_visuals[flow.To]);
+                Point ca = Center(a), cb = Center(b);
+                double dx = cb.X - ca.X, dy = cb.Y - ca.Y, length = Math.Sqrt(dx * dx + dy * dy);
+                if (length < 1) continue;
+                double ux = dx / length, uy = dy / length;
+
+                // Start and finish at the zones' edges, nudged sideways if traffic goes both ways.
+                bool twoWay = flows.Any(f => f.From == flow.To && f.To == flow.From);
+                double side = twoWay ? 8 : 0;
+                double startT = EdgeDistance(a, ux, uy), endT = EdgeDistance(b, ux, uy);
+                double gap = length - startT - endT;
+                double inset = gap < 60 ? Math.Min(40, (60 - gap) / 2 + 10) : -6;
+                var start = new Point(ca.X + ux * (startT - inset) - uy * side, ca.Y + uy * (startT - inset) + ux * side);
+                var end = new Point(cb.X - ux * (endT - inset) - uy * side, cb.Y - uy * (endT - inset) + ux * side);
+                if ((end.X - start.X) * ux + (end.Y - start.Y) * uy < 24) continue;
+
+                double thickness = 2 + 6.0 * flow.Count / busiest;
+                double head = 8 + thickness;
+                var brush = new SolidColorBrush(ink);
+                var shaftEnd = new Point(end.X - ux * head * 0.8, end.Y - uy * head * 0.8);
+                FlowCanvas.Children.Add(new Line
+                {
+                    X1 = start.X, Y1 = start.Y, X2 = shaftEnd.X, Y2 = shaftEnd.Y,
+                    Stroke = brush, StrokeThickness = thickness,
+                    StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Flat
+                });
+
+                double wing = head * 0.6;
+                FlowCanvas.Children.Add(new Polygon
+                {
+                    Fill = brush,
+                    Points = new PointCollection
+                    {
+                        end,
+                        new Point(end.X - ux * head - uy * wing, end.Y - uy * head + ux * wing),
+                        new Point(end.X - ux * head + uy * wing, end.Y - uy * head - ux * wing),
+                    }
+                });
+
+                // How many, halfway along.
+                var label = new Border
+                {
+                    Background = new SolidColorBrush(labelBack), CornerRadius = new CornerRadius(8),
+                    Padding = new Thickness(6, 1, 6, 2), BorderBrush = brush, BorderThickness = new Thickness(1),
+                    Child = new TextBlock { Text = flow.Count.ToString(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = TextBrush(1) }
+                };
+                label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                Canvas.SetLeft(label, (start.X + end.X) / 2 - label.DesiredSize.Width / 2);
+                Canvas.SetTop(label, (start.Y + end.Y) / 2 - label.DesiredSize.Height / 2);
+                FlowCanvas.Children.Add(label);
+            }
+        }
+
+        /// <summary>How far from a rectangle's centre, going in direction (ux, uy), its edge is.</summary>
+        private static double EdgeDistance(Rect r, double ux, double uy)
+        {
+            double tx = Math.Abs(ux) < 1e-6 ? double.MaxValue : r.Width / 2 / Math.Abs(ux);
+            double ty = Math.Abs(uy) < 1e-6 ? double.MaxValue : r.Height / 2 / Math.Abs(uy);
+            return Math.Min(tx, ty);
+        }
+
+        private void ShowFlow_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            _settings.UpdateQuietly(s => s.HeatmapShowFlow = ShowFlowSwitch.IsOn);
+            DrawFlows();
+        }
+
+        private void AlertSound_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            _settings.UpdateQuietly(s => s.HeatmapAlertSound = AlertSoundSwitch.IsOn);
+        }
+
+        // ------------------------------------------------------------ Crowd alerts
+
+        private void Watch_AlertsChanged(object? sender, EventArgs e) => RenderAlerts();
+
+        private void Watch_GateHealthChanged(object? sender, EventArgs e)
+        {
+            RenderAlerts();
+            UpdateGateLights();
+        }
+
+        /// <summary>Quiet gates get an amber light and outline on the plan.</summary>
+        private void UpdateGateLights()
+        {
+            var quiet = Replaying ? new HashSet<string>() : _watch.QuietGates.Select(q => q.Gate).ToHashSet();
+            foreach (var v in _visuals.Values)
+            {
+                foreach (var (gate, (pill, _, light)) in v.Gates)
+                {
+                    bool isQuiet = quiet.Contains(gate);
+                    if (light.Fill is SolidColorBrush lb) lb.Color = isQuiet ? QuietGateColor : GateLightColor;
+                    pill.BorderBrush = new SolidColorBrush(isQuiet ? QuietGateColor
+                        : Dark ? Color.FromArgb(60, 255, 255, 255) : Color.FromArgb(40, 0, 0, 0));
+                    pill.BorderThickness = new Thickness(isQuiet ? 2 : 1);
+                }
+            }
+        }
+
+        private void GateQuiet_Changed(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            if (!IsLoaded || double.IsNaN(args.NewValue)) return;
+            int minutes = (int)Math.Clamp(Math.Round(args.NewValue), 1, 240);
+            _settings.UpdateQuietly(s => s.GateQuietMinutes = minutes);
+            _watch.CheckGates();
+        }
+
+        /// <summary>
+        /// One bar per zone that needs attention, with a button to hold entries, then one per zone
+        /// that's on hold, with a button to let people in again. Bars are updated in place so
+        /// they don't flicker as the numbers change.
+        /// </summary>
+        private void RenderAlerts()
+        {
+            AlertsPanel.Visibility = Replaying ? Visibility.Collapsed : Visibility.Visible;
+            var zones = _data.GetZones().ToDictionary(z => z.Name);
+            var wanted = new List<string>();
+
+            foreach (var alert in _watch.ActiveAlerts)
+            {
+                if (!zones.TryGetValue(alert.ZoneName, out var zone)) continue;
+                string key = "alert:" + zone.Name;
+                wanted.Add(key);
+
+                if (!_alertBars.TryGetValue(key, out var bar))
+                {
+                    var holdButton = new Button { Content = "Hold entries" };
+                    ToolTipService.SetToolTip(holdButton, "Stop new people coming in: its gates turn everyone away until you resume. People inside can still leave.");
+                    holdButton.Click += (_, _) => _data.SetEntriesHeld(zone, true);
+                    bar = new InfoBar { IsOpen = true, IsClosable = true, ActionButton = holdButton };
+                    bar.CloseButtonClick += (_, _) => _watch.Dismiss(zone.Name);
+                    _alertBars[key] = bar;
+                }
+                bar.Severity = alert.Level >= ZoneAlertLevel.NearlyFull ? InfoBarSeverity.Error : InfoBarSeverity.Warning;
+                bar.Title = alert.Title;
+                bar.Message = alert.Message;
+                bar.IsOpen = true;
+            }
+
+            foreach (var zone in zones.Values.Where(z => z.EntriesHeld))
+            {
+                string key = "hold:" + zone.Name;
+                wanted.Add(key);
+
+                if (!_alertBars.TryGetValue(key, out var bar))
+                {
+                    var resume = new Button { Content = "Resume entries" };
+                    resume.Click += (_, _) => _data.SetEntriesHeld(zone, false);
+                    bar = new InfoBar
+                    {
+                        IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Informational,
+                        Title = $"Entries to {zone.Name} are on hold", ActionButton = resume
+                    };
+                    _alertBars[key] = bar;
+                }
+            }
+
+            foreach (var quiet in _watch.QuietGates)
+            {
+                string key = "gate:" + quiet.Gate;
+                wanted.Add(key);
+
+                if (!_alertBars.TryGetValue(key, out var bar))
+                {
+                    string gate = quiet.Gate;
+                    bar = new InfoBar { IsOpen = true, IsClosable = true, Severity = InfoBarSeverity.Warning };
+                    bar.CloseButtonClick += (_, _) => _watch.DismissGate(gate);
+                    _alertBars[key] = bar;
+                }
+                bar.Title = $"{quiet.Gate} has gone quiet";
+                bar.Message = (quiet.NeverTapped
+                                  ? $"No taps since TapSync started {CrowdWatchService.FormatMinutes(quiet.QuietMinutes)} ago"
+                                  : $"No taps for {CrowdWatchService.FormatMinutes(quiet.QuietMinutes)}") +
+                              $" while other gates are busy. Check that its reader at {quiet.Zone} is plugged in and working.";
+            }
+
+            foreach (var key in _alertBars.Keys.Except(wanted).ToList()) _alertBars.Remove(key);
+
+            var current = AlertsPanel.Children.Cast<InfoBar>().ToList();
+            var desired = wanted.Select(k => _alertBars[k]).ToList();
+            if (!current.SequenceEqual(desired))
+            {
+                AlertsPanel.Children.Clear();
+                foreach (var bar in desired) AlertsPanel.Children.Add(bar);
+            }
+            UpdateHoldBars();
+        }
+
+        /// <summary>Keeps the "on hold" bars' head counts current.</summary>
+        private void UpdateHoldBars()
+        {
+            var byZone = _data.GetPeopleByZone();
+            foreach (var zone in _data.GetZones().Where(z => z.EntriesHeld))
+            {
+                if (!_alertBars.TryGetValue("hold:" + zone.Name, out var bar)) continue;
+                int inside = byZone.TryGetValue(zone.Name, out var list) ? list.Count : 0;
+                bar.Message = "Its gates turn new arrivals away. " +
+                              (zone.MaxOccupancy > 0 ? $"{inside} of {zone.MaxOccupancy} inside now." : $"{inside} inside now.");
+            }
+        }
+
+        // ------------------------------------------------------------ Replay
+
+        private void StartReplay_Click(object sender, RoutedEventArgs e)
+        {
+            var history = new VenueHistory(_data);
+            if (history.IsEmpty)
+            {
+                ShowHistoryMessage(InfoBarSeverity.Informational, "Nothing to replay yet",
+                    "Replays are built from gate taps. Once the gates have had some taps, you can drag back through them here.");
+                return;
+            }
+
+            HistoryInfoBar.IsOpen = false;
+            _history = history;
+            ReplayStartText.Text = history.From.ToLocalTime().ToString("t");
+            ReplayEndText.Text = history.To.ToLocalTime().ToString("t");
+            ReplayBar.Visibility = Visibility.Visible;
+            HeaderText.Text = "Replay";
+            SetReplayTime(history.To);
+            RenderAlerts();
+        }
+
+        private void StopReplay_Click(object sender, RoutedEventArgs e) => StopReplay();
+
+        private void StopReplay()
+        {
+            _replayTimer?.Stop();
+            ReplayPlayIcon.Glyph = "\uE768";
+            _history = null;
+            _moment = null;
+            ReplayBar.Visibility = Visibility.Collapsed;
+            HeaderText.Text = "Live Heatmap";
+            SubtitleText.Text = "How full each zone is right now, worked out from gate taps.";
+            RefreshNumbers();
+            DrawFlows();
+            RenderAlerts();
+        }
+
+        /// <summary>Shows the plan as it was at <paramref name="utc"/>.</summary>
+        private void SetReplayTime(DateTime utc)
+        {
+            if (_history == null) return;
+            if (utc < _history.From) utc = _history.From;
+            if (utc > _history.To) utc = _history.To;
+            _replayTime = utc;
+            _moment = _history.At(utc);
+
+            var local = utc.ToLocalTime();
+            ReplayTimeText.Text = local.ToString("T");
+            SubtitleText.Text = $"How full each zone was at {local:t}, rebuilt from gate taps. Press Esc or Back to live to return.";
+
+            double span = (_history.To - _history.From).TotalSeconds;
+            _movingSlider = true;
+            ReplaySlider.Value = span <= 0 ? ReplaySlider.Maximum : (utc - _history.From).TotalSeconds / span * ReplaySlider.Maximum;
+            _movingSlider = false;
+
+            RefreshNumbers();
+            DrawFlows();
+        }
+
+        private void ReplaySlider_Changed(object sender, RangeBaseValueChangedEventArgs e)
+        {
+            if (_movingSlider || _history == null) return;
+            var span = _history.To - _history.From;
+            SetReplayTime(_history.From + span * (e.NewValue / ReplaySlider.Maximum));
+        }
+
+        private void ReplayPlay_Click(object sender, RoutedEventArgs e)
+        {
+            if (_history == null) return;
+            if (_replayTimer?.IsRunning == true)
+            {
+                _replayTimer.Stop();
+                ReplayPlayIcon.Glyph = "\uE768";
+                AutomationProperties.SetName(ReplayPlayButton, "Play replay");
+                return;
+            }
+
+            if (_replayTime >= _history.To) SetReplayTime(_history.From); // play again from the start
+            if (_replayTimer == null)
+            {
+                _replayTimer = DispatcherQueue.CreateTimer();
+                _replayTimer.Interval = TimeSpan.FromMilliseconds(100);
+                _replayTimer.Tick += (_, _) => ReplayTick();
+            }
+            _replayTimer.Start();
+            ReplayPlayIcon.Glyph = "\uE769";
+            AutomationProperties.SetName(ReplayPlayButton, "Pause replay");
+        }
+
+        private void ReplayTick()
+        {
+            if (_history == null) return;
+            double speed = double.TryParse((ReplaySpeedComboBox.SelectedItem as ComboBoxItem)?.Tag as string, out var s) ? s : 60;
+            SetReplayTime(_replayTime.AddSeconds(0.1 * speed));
+            if (_replayTime >= _history.To)
+            {
+                _replayTimer!.Stop();
+                ReplayPlayIcon.Glyph = "\uE768";
+                AutomationProperties.SetName(ReplayPlayButton, "Play replay");
+            }
+        }
+
+        // ------------------------------------------------------------ Peak report
+
+        private async void ExportReport_Click(object sender, RoutedEventArgs e)
+        {
+            var history = new VenueHistory(_data);
+            if (history.IsEmpty)
+            {
+                ShowHistoryMessage(InfoBarSeverity.Informational, "Nothing to report yet",
+                    "The peak report is worked out from gate taps. Once the gates have had some taps, export it again.");
+                return;
+            }
+
+            try
+            {
+                string name = string.Concat(_data.GetCurrentEvent().Name.Split(System.IO.Path.GetInvalidFileNameChars())).Trim();
+                var picker = new FileSavePicker(XamlRoot.ContentIslandEnvironment.AppWindowId)
+                {
+                    SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+                    SuggestedFileName = $"{(name.Length > 0 ? name : "TapSync")} peak report {DateTime.Now:yyyy-MM-dd}",
+                    CommitButtonText = "Export"
+                };
+                picker.FileTypeChoices.Add("CSV (opens in Excel)", new List<string> { ".csv" });
+
+                var file = await picker.PickSaveFileAsync();
+                if (file == null) return;
+
+                var reports = history.Report(_data.GetZones());
+                CsvService.ExportPeakReport(reports, file.Path);
+
+                var busiest = reports.Where(r => r.Limit > 0 && r.PeakTime != null)
+                                     .OrderByDescending(r => (double)r.PeakInside / r.Limit)
+                                     .FirstOrDefault();
+                string summary = $"{reports.Count} zones, from {history.TapCount:N0} gate taps between " +
+                                 $"{history.From.ToLocalTime():t} and {history.To.ToLocalTime():t}.";
+                if (busiest != null)
+                {
+                    summary += $" Busiest: {busiest.Zone}, {busiest.PeakInside} of {busiest.Limit} at {busiest.PeakTime!.Value.ToLocalTime():t}.";
+                }
+
+                var open = new Button { Content = "Open" };
+                string path = file.Path;
+                open.Click += (_, _) =>
+                {
+                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }); }
+                    catch (Exception ex) { ShowHistoryMessage(InfoBarSeverity.Error, "Couldn't open the report", ex.Message); }
+                };
+                ShowHistoryMessage(InfoBarSeverity.Success, "Peak report saved", summary, open);
+            }
+            catch (Exception ex)
+            {
+                ShowHistoryMessage(InfoBarSeverity.Error, "Couldn't save the peak report", ex.Message);
+            }
+        }
+
+        private void ShowHistoryMessage(InfoBarSeverity severity, string title, string message, ButtonBase? action = null)
+        {
+            HistoryInfoBar.Severity = severity;
+            HistoryInfoBar.Title = title;
+            HistoryInfoBar.Message = message;
+            HistoryInfoBar.ActionButton = action;
+            HistoryInfoBar.IsOpen = true;
+        }
+
+        // ------------------------------------------------------------ Wall display
+
+        private void WallDisplay_Click(object sender, RoutedEventArgs e) => WallDisplayWindow.Open();
+
+        private void CloseWall_Click(object sender, RoutedEventArgs e) => WallDisplayWindow.CloseCurrent();
+
+        private void Escape_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+        {
+            if (Replaying && !_wall)
+            {
+                args.Handled = true;
+                StopReplay();
+                return;
+            }
+            if (!_wall) return;
+            args.Handled = true;
+            WallDisplayWindow.CloseCurrent();
+        }
+
+        /// <summary>
+        /// The big-screen version: no toolbar or lists, the event name and a clock on top, and the
+        /// plan stretched to fill the rest of the screen.
+        /// </summary>
+        private void ApplyWallMode()
+        {
+            _wall = true;
+            Toolbar.Visibility = Visibility.Collapsed;
+            ListsGrid.Visibility = Visibility.Collapsed;
+            WallClockPanel.Visibility = Visibility.Visible;
+            HeaderText.Text = _data.GetCurrentEvent().Name;
+            SubtitleText.Text = "Live Heatmap · how full each zone is right now";
+            PageStack.MaxWidth = double.PositiveInfinity;
+            PageScroller.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
+
+            WallClockText.Text = DateTime.Now.ToString("t");
+            _clockTimer = DispatcherQueue.CreateTimer();
+            _clockTimer.Interval = TimeSpan.FromSeconds(1);
+            _clockTimer.Tick += (_, _) => WallClockText.Text = DateTime.Now.ToString("t");
+            _clockTimer.Start();
+
+            SizeChanged += (_, _) => FitPlanToScreen();
+            AlertsPanel.SizeChanged += (_, _) => FitPlanToScreen();
+            StatsGrid.SizeChanged += (_, _) => FitPlanToScreen();
+        }
+
+        private void FitPlanToScreen()
+        {
+            if (!_wall || PlanHost.XamlRoot == null) return;
+            double top = PlanHost.TransformToVisual(this).TransformPoint(new Point(0, 0)).Y;
+            double wanted = Math.Max(320, ActualHeight - top - 28);
+            if (Math.Abs(PlanHost.Height - wanted) > 1) PlanHost.Height = wanted;
         }
     }
 }

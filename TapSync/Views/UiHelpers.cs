@@ -97,17 +97,17 @@ namespace TapSync.Views
         /// </summary>
         public static async Task<Attendee?> EditAttendeeAsync(XamlRoot root, Attendee? existing)
         {
-            var data = MockDataService.GetInstance();
+            var data = VenueData.GetInstance();
 
             var first = new TextBox { Header = "First name", Text = existing?.FirstName ?? "" };
             var last = new TextBox { Header = "Last name", Text = existing?.LastName ?? "" };
             var email = new TextBox { Header = "Email", Text = existing?.Email ?? "", InputScope = new Microsoft.UI.Xaml.Input.InputScope { Names = { new Microsoft.UI.Xaml.Input.InputScopeName(Microsoft.UI.Xaml.Input.InputScopeNameValue.EmailSmtpAddress) } } };
-            var category = new ComboBox { Header = "Category", ItemsSource = MockDataService.Categories, SelectedItem = existing?.Category ?? "General", HorizontalAlignment = HorizontalAlignment.Stretch };
+            var category = new ComboBox { Header = "Category", ItemsSource = VenueData.Categories, SelectedItem = existing?.Category ?? "General", HorizontalAlignment = HorizontalAlignment.Stretch };
             var status = new ComboBox
             {
                 Header = "Status",
-                ItemsSource = MockDataService.CheckInStatuses.Select(StatusText).ToList(),
-                SelectedIndex = Math.Max(0, Array.IndexOf(MockDataService.CheckInStatuses, existing?.CheckInStatus ?? "Registered")),
+                ItemsSource = VenueData.CheckInStatuses.Select(StatusText).ToList(),
+                SelectedIndex = Math.Max(0, Array.IndexOf(VenueData.CheckInStatuses, existing?.CheckInStatus ?? "Registered")),
                 HorizontalAlignment = HorizontalAlignment.Stretch
             };
             var error = new TextBlock { Foreground = new SolidColorBrush(StatusColor("Revoked")), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
@@ -163,7 +163,7 @@ namespace TapSync.Views
             target.LastName = last.Text.Trim();
             target.Email = email.Text.Trim();
             target.Category = (string)category.SelectedItem;
-            target.CheckInStatus = MockDataService.CheckInStatuses[status.SelectedIndex];
+            target.CheckInStatus = VenueData.CheckInStatuses[status.SelectedIndex];
             if (target.CheckInStatus == "Registered") target.CheckInTime = null;
             return target;
         }

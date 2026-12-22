@@ -290,6 +290,12 @@
                 </Border>
             </StackPanel>
 
+            <!-- Host a venue server or connect to one, to sync with other devices -->
+            <local:VenueServerSettings />
+
+            <!-- USB NFC readers, each assigned to a gate -->
+            <local:GateReaderSettings />
+
             <TextBlock Text="Browser" Style="{StaticResource SectionHeaderTextStyle}" />
 
             <InfoBar x:Name="BrowserInfoBar" IsOpen="False" Margin="0,0,0,4" />

@@ -50,7 +50,7 @@ namespace TapSync.Views
 
         private void LoadData()
         {
-            var data = MockDataService.GetInstance();
+            var data = VenueData.GetInstance();
             var ev = data.GetCurrentEvent();
             var attendees = data.GetAttendees(ev.Id).ToList();
             var credentials = data.GetCredentials(ev.Id).ToList();

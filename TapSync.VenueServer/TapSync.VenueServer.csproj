@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Runs the TapSync venue server on its own, for a PC at the venue that doesn't need the full
+    app (a mini-PC in a cupboard, say). Port, data folder and key are set in appsettings.json
+    or on the command line (Venue:Port, Venue:DataFolder, Venue:Key).
+    The TapSync app can also host the same server from Settings > Venue server.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TapSync.VenueServer</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TapSync.Server\TapSync.Server.csproj" />
+  </ItemGroup>
+
+</Project>

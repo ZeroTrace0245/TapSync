@@ -48,7 +48,7 @@ namespace TapSync.Views
             ["Time"] = "Checked in"
         };
 
-        private readonly MockDataService _data = MockDataService.GetInstance();
+        private readonly VenueData _data = VenueData.GetInstance();
         private string _sortColumn = "Name";
         private bool _sortAscending = true;
 

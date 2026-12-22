@@ -42,6 +42,17 @@
                 <TitleBar.IconSource>
                     <ImageIconSource ImageSource="ms-appx:///AppIcon.ico" />
                 </TitleBar.IconSource>
+                <!-- Venue server status; hidden when this device works alone -->
+                <TitleBar.RightHeader>
+                    <Button x:Name="SyncStatusButton" Visibility="Collapsed" Click="SyncStatusButton_Click"
+                            Padding="10,3" Margin="0,0,8,0" CornerRadius="12" BorderThickness="1"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Ellipse x:Name="SyncStatusDot" Width="8" Height="8" VerticalAlignment="Center" />
+                            <TextBlock x:Name="SyncStatusText" FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </TitleBar.RightHeader>
             </TitleBar>
 
             <NavigationView

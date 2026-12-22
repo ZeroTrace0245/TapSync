@@ -23,7 +23,7 @@ namespace TapSync.Views
 
     public sealed partial class AccessRulesPage : Page
     {
-        private readonly MockDataService _data = MockDataService.GetInstance();
+        private readonly VenueData _data = VenueData.GetInstance();
         private string? _selectedZoneId;
         private List<string> _draftGates = new();
 
@@ -31,7 +31,7 @@ namespace TapSync.Views
         {
             InitializeComponent();
 
-            TestCategoryBox.ItemsSource = MockDataService.Categories;
+            TestCategoryBox.ItemsSource = VenueData.Categories;
             TestCategoryBox.SelectedIndex = 0;
             TestTimePicker.SelectedTime = new TimeSpan(DateTime.Now.Hour, 0, 0);
 

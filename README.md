@@ -1,322 +1,167 @@
-# TapSync - WinUI 3 Event Access & Safety Management System
+# TapSync
 
-## Overview
+**Event access control and crowd safety for Windows 11.**
 
-**TapSync** is a comprehensive event access control and safety management solution built with **WinUI 3 (Windows App SDK)** for Windows 11. The system provides a modern, native Windows experience using Mica backdrop material and Acrylic accents, enabling real-time event operations with high-volume attendee management and NFC credential control.
+TapSync runs the doors of an event. Attendees wear NFC wristbands, and every tap at a gate is checked against the zone's rules. TapSync shows where people are on a live floor plan, warns you before a zone fills up, and gives you an emergency roll call of everyone inside. Several PCs at the venue can share one copy of the data through a venue server on the local network. No internet is needed.
 
-## ✅ Current Status
+It's a native WinUI 3 app (Windows App SDK, .NET 10) with Mica and Acrylic, light and dark themes, and a guided tour on first run.
 
-- **Build Status**: ✅ Successful
-- **Navigation**: ✅ Implemented (6-page NavigationView shell)
-- **Mock Data**: ✅ 10 sample attendees with realistic data
-- **UI Framework**: ✅ WinUI 3 with Mica/Acrylic materials
-- **Platform**: .NET 10.0, Windows App SDK 2.6.5
-
-## 📁 Project Structure
-
-```
-TapSync/
-├── Models/
-│   ├── Event.cs           # Event configuration
-│   ├── Attendee.cs        # Attendee information
-│   ├── Credential.cs      # NFC credential data
-│   ├── AccessRule.cs      # Access control rules
-│   └── AccessLog.cs       # Activity logging
-├── Services/
-│   └── MockDataService.cs # Test data provider (10 attendees)
-├── Views/
-│   ├── DashboardPage.xaml              # Live operations dashboard
-│   ├── DashboardPage.xaml.cs
-│   ├── EventAdminPage.xaml             # Event configuration
-│   ├── EventAdminPage.xaml.cs
-│   ├── RegistrationPage.xaml           # Attendee management
-│   ├── RegistrationPage.xaml.cs
-│   ├── NFCCredentialsPage.xaml         # Credential encoding
-│   ├── NFCCredentialsPage.xaml.cs
-│   ├── AccessRulesPage.xaml            # Access control rules
-│   ├── AccessRulesPage.xaml.cs
-│   ├── RollCallPage.xaml               # Emergency roll call
-│   └── RollCallPage.xaml.cs
-├── MainWindow.xaml        # App shell with NavigationView (left-aligned)
-├── MainWindow.xaml.cs     # Navigation routing logic
-├── App.xaml               # Application-level resources
-├── App.xaml.cs
-└── TapSync.csproj         # Project configuration
-```
-
-## 🎨 User Interface Design
-
-### Navigation Architecture
-- **Left-aligned NavigationView** with 6 core menu items
-- **Mica Material**: Main window backdrop for Windows 11 aesthetic
-- **Acrylic Material**: Flyouts and context menus
-- Smooth theme transitions between pages
-
-### Page Layouts
-
-#### 1. Dashboard (Live Operations)
-- **Layout**: `VariableSizedWrapGrid` with metric cards
-- **Displays**:
-  - Check-in progress (current vs. expected)
-  - Zone capacity gauges (VIP, General, Staff)
-  - Recent gate activity log
-  - Critical alerts banner
-- **Animations**: EntranceThemeTransition on card load
-
-#### 2. Event Administration
-- **Layout**: Expander-based collapsible form
-- **Features**:
-  - Event name, dates, and venue configuration
-  - Global settings toggles
-  - Staff account management with role assignment
-
-#### 3. Registration & Attendees
-- **Layout**: CommandBar + AutoSuggestBox + DataGrid
-- **Features**:
-  - High-volume attendee data management
-  - CSV/Excel import capability
-  - Search and filter with chips
-  - Error handling for import failures
-
-#### 4. NFC Credentials (Encoding Hub)
-- **Layout**: SplitView (left: attendee list, right: NFC operations)
-- **Features**:
-  - Attendee profile display
-  - Encode, Verify, Revoke, Replace operations
-  - Audit history per user
-  - Lottie RFID pulse animation on encode
-
-#### 5. Access Rules & Zones
-- **Layout**: Master-Details with TreeView
-- **Features**:
-  - Attendee category management (General, VIP, Press)
-  - Zone and gate rule assignment
-  - Entry limits and re-entry toggles
-  - Nested rule hierarchies
-
-#### 6. Emergency Roll Call
-- **Layout**: Zone-grouped list with auto-collapsing sidebar
-- **Features**:
-  - High-contrast emergency UI
-  - Sync timestamp banner
-  - SwipeControl for status marking (Accounted For / Missing)
-  - Real-time list updates with DeleteThemeTransition
-
-## 📊 Data Models
-
-### Event
-```csharp
-public class Event {
-	public string Id { get; set; }
-	public string Name { get; set; }
-	public string Venue { get; set; }
-	public DateTime StartDate { get; set; }
-	public DateTime EndDate { get; set; }
-	public int TotalCapacity { get; set; }
-	public string Status { get; set; }
-}
-```
-
-### Attendee
-```csharp
-public class Attendee {
-	public string Id { get; set; }
-	public string EventId { get; set; }
-	public string FirstName { get; set; }
-	public string LastName { get; set; }
-	public string Email { get; set; }
-	public string Category { get; set; } // General, VIP, Staff, Press
-	public string CheckInStatus { get; set; } // NotCheckedIn, CheckedIn, Revoked
-	public DateTime? CheckInTime { get; set; }
-	public string CredentialId { get; set; }
-}
-```
-
-### Credential
-```csharp
-public class Credential {
-	public string Id { get; set; }
-	public string EventId { get; set; }
-	public string AttendeeId { get; set; }
-	public string CredentialCode { get; set; }
-	public DateTime IssuedDate { get; set; }
-	public DateTime ExpiryDate { get; set; }
-	public string Status { get; set; } // Active, Revoked, Expired
-}
-```
-
-### AccessLog
-```csharp
-public class AccessLog {
-	public string Id { get; set; }
-	public string EventId { get; set; }
-	public string AttendeeId { get; set; }
-	public string Gate { get; set; }
-	public DateTime AccessTime { get; set; }
-	public string Status { get; set; } // Allowed, Denied
-	public string Reason { get; set; }
-}
-```
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Visual Studio 2024 (Community Edition or higher)
-- .NET 10.0 SDK
-- Windows 11 build 19041 or later
-- Windows App SDK 2.6.5
-
-### Build
-```bash
-cd TapSync
-dotnet build
-```
-
-### Run
-```bash
-dotnet run --configuration Debug
-```
-
-## 📋 Mock Data
-
-The `MockDataService` provides realistic test data:
-
-### Sample Attendees (10 total)
-- **VIP**: Sarah Johnson, Lisa Miller
-- **General**: John Smith, Emily Brown, James Wilson, Chris Taylor, Amanda Anderson
-- **Staff**: Mike Williams, Rachel Moore
-- **Press**: David Davis
-
-### Features
-- Random check-in states (NotCheckedIn, CheckedIn, Revoked ~10%)
-- Randomized check-in times for checked-in attendees
-- Unique NFC credential codes per attendee
-- Access logs for all checked-in attendees
-- Dashboard metrics (check-in counts, capacity percentages)
-
-### Accessing Mock Data
-```csharp
-var mockData = MockDataService.GetInstance();
-
-// Get dashboard metrics
-var metrics = mockData.GetDashboardMetrics();
-Console.WriteLine($"Check-in: {metrics.CheckedInCount}/{metrics.TotalAttendees}");
-
-// Get all attendees
-var attendees = mockData.GetAttendees(eventId);
-
-// Get access logs
-var logs = mockData.GetAccessLogs(eventId);
-
-// Update check-in status
-mockData.UpdateAttendeeCheckIn(attendeeId, "CheckedIn");
-```
-
-## 🎯 Features Implemented
-
-### ✅ Complete
-- WinUI 3 NavigationView shell with 6 pages
-- Mica backdrop styling on main window
-- Mock data service with 10 realistic attendees
-- Dashboard page with metric display
-- All page XAML with proper structure
-- Navigation routing between pages
-- Data models (Event, Attendee, Credential, AccessLog, AccessRule)
-
-### 🔄 In Progress
-- Full codebehind implementations for each page
-- Data binding and ListView/DataGrid population
-- Event administration form handling
-- CSV/Excel import/export functionality
-- Search and filter implementations
-- Theme animations
-
-### 📅 Planned
-- **Gate Validation Application**: Standalone kiosk mode for entry points
-- **NFC Integration**: Real NFC reader support
-- **Backend Database**: SQL Server or Azure integration
-- **Offline Synchronization**: Local data sync
-- **Audit Trails**: Comprehensive logging and reporting
-- **Staff Management**: Role-based access control
-- **Access Rule Enforcement**: Gate validation logic
-
-## 🔧 Technology Stack
-
-| Component | Version |
-|-----------|---------|
-| Framework | .NET 10.0 |
-| WinUI | 3 (Windows App SDK 2.6.5) |
-| Language | C# 12 |
-| Target Platform | Windows 10.0.19041+ |
-| Minimum OS | Windows 10 Build 19041 |
-
-## 📝 Development Notes
-
-### XAML Best Practices Used
-- Theme resource bindings for colors and typography
-- CornerRadius for modern card appearance
-- Structured StackPanel layouts for clarity
-- Proper XML encoding to avoid parse errors
-
-### Navigation Pattern
-```csharp
-private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-{
-	if (args.SelectedItemContainer is NavigationViewItem item)
-	{
-		string tag = (string)item.Tag;
-		switch (tag)
-		{
-			case "Dashboard":
-				ContentFrame.Navigate(typeof(DashboardPage));
-				break;
-			// ... other cases
-		}
-	}
-}
-```
-
-### Performance Targets
-- Dashboard load: < 500ms
-- Page navigation: < 100ms
-- Search results: < 1s for 10k attendees
-- NFC encode: < 3s (hardware dependent)
-
-## 🔐 Security Considerations
-
-- Credential encoding requires staff authentication
-- Revocation is irreversible and logged
-- Access logs are immutable records
-- Role-based access control (Organizer, Gate Staff, Supervisor)
-- All changes tracked in audit trail
-
-## 🐛 Troubleshooting
-
-### Build Issues
-- **XAML Parsing Errors**: Ensure XML is well-formed (& → &amp;, < → &lt;)
-- **InitializeComponent Not Found**: Verify matching .xaml and .xaml.cs files
-- **Missing Page Registration**: Add page type to MainWindow.xaml.cs switch statement
-
-### Runtime Issues
-- **COM Exception at Launch**: Ensure Windows App SDK 2.6.5 is installed
-- **Navigation Fails**: Verify all page types are correctly imported
-
-## 📚 Contributing
-
-To extend TapSync:
-1. Add new models in `Models/`
-2. Implement data retrieval in `MockDataService`
-3. Create page XAML/codebehind in `Views/`
-4. Register navigation entry in `MainWindow.xaml`
-5. Update this README with new features
-
-## 📄 License
-
-TapSync is an internal event management system project.
+> **Status:** working prototype. You can try everything without hardware: the app starts with a sample event, and a simulator stands in for the gate readers. On a single PC, data is kept in memory and resets when the app closes. A hosted venue server saves its data to disk.
 
 ---
 
-**Last Updated**: Current Development Session  
-**Framework**: WinUI 3 2.6.5  
-**Status**: ✅ Build Successful - Ready for Page Development
+## What it does
 
+### Live Heatmap
+- The venue's zones on a floor plan, coloured from green to red by how full they are. Drag and resize zones, and put a picture of your real floor plan underneath.
+- **Crowd alerts** when a zone is filling fast, nearly full or full, with an optional beep.
+- **"Full in about N minutes"** predictions, worked out from the last few minutes of taps.
+- **Hold entries** for a zone: its gates turn new arrivals away until you resume, and people inside can still leave.
+- **Movement arrows** showing how many people moved between zones in the last 10 minutes.
+- **Gate health:** a warning when a gate has had no taps for a set time while other gates are busy, because its reader may be unplugged. The gate also turns amber on the plan.
+- **Replay:** under History → Replay the day, drag back through the day and watch the plan fill and empty, or play it back at 10×, 60× or 300×.
+- **Peak report:** History → Export peak report saves a CSV with each zone's busiest moment, entries, people turned away and average stay.
+- **Wall display:** a full-screen view for a big screen in the control room. It uses a second monitor if there is one.
+- **Simulator and demo crowd** to try it all without readers.
+
+### Running the event
+| Page | What it's for |
+|------|---------------|
+| **Dashboard** | Check-ins, capacity and recent gate activity at a glance. |
+| **Event Administration** | Event name, dates, venue and capacity; staff accounts and roles. |
+| **Registration** | Attendee list with search and filters; CSV import and export (opens in Excel). |
+| **NFC Credentials** | Encode, verify, revoke and replace a wristband, with each attendee's credential history. |
+| **Access Rules** | Zones, their gates, who may enter, opening hours, occupancy limits and re-entry. Includes a "would this person get in?" tester. |
+| **Emergency Roll Call** | Everyone inside, grouped by zone, to mark as accounted for or missing. |
+| **Browser** | A built-in browser with tabs (WebView2), with quick links to the TapSync Shop. |
+| **Settings** | Theme and background, the getting-started guide, venue server, gate readers, browser. |
+
+### Several devices: the venue server
+Every TapSync PC at the event can share one copy of the data. In **Settings → Venue server** choose:
+
+- **Off:** this PC works on its own.
+- **Host the venue server on this PC:** starts the server inside the app. Settings shows the address and **venue key** for other devices, the connected devices and the data folder. You can change the port and create a new key.
+- **Connect to a venue server:** enter the host's address and venue key.
+
+How sync behaves:
+- **The server decides gate taps,** so two gates can't both let in the last person a zone has room for.
+- **Changes appear on every device within a second.**
+- **Lost connection:** a device that loses the connection keeps working and shows "Offline, saving changes". When it reconnects, it sends what it did and takes the server's copy.
+- **Same record edited twice:** if two devices edit the same record, the last change wins.
+- **Floor plan layouts** are saved per device.
+
+The title bar shows the sync state, such as "Hosting venue server · 2 devices", "In sync" or "Offline".
+
+For a PC that should only run the server, such as a mini-PC in a cupboard, there's a standalone program:
+
+```powershell
+dotnet run --project TapSync.VenueServer
+```
+
+It prints its addresses and venue key, and serves a status page at `http://<address>:5180/`. Port, data folder and key can be set in `TapSync.VenueServer/appsettings.json` (`Venue:Port`, `Venue:DataFolder`, `Venue:Key`).
+
+> The first time a PC hosts, Windows asks whether to allow TapSync through the firewall. Choose **private networks**. Traffic between devices is **not encrypted**. The venue key keeps other people on the network out, but only use it on a network you trust.
+
+### Real NFC readers
+In **Settings → Gate readers**, switch on **Use USB NFC readers**.
+
+- **Which readers work:** any reader that works with Windows' smart card service (PC/SC), such as the ACR122U or ACR1252U, is listed when you plug it in.
+- **Assigning gates:** pick which gate each reader stands at, or mark it as an exit.
+- **What a tap does:** a wristband held to the reader becomes a gate tap, the same way the simulator's taps do, so the heatmap, alerts, sync and reports all work unchanged.
+- **Matching wristbands to attendees:** a wristband is matched to an attendee when their credential code is the wristband's chip ID, with or without `NFC-` in front. Settings shows the chip ID of the last wristband read.
+
+---
+
+## Getting started
+
+### You need
+- Windows 10 version 1809 (build 17763) or later. Windows 11 is recommended for Mica.
+- The .NET 10 SDK, and Visual Studio with the **WinUI application development** workload if you want to build the MSIX package or debug from the IDE.
+
+### Run it
+Open `TapSync.slnx` in Visual Studio, set **TapSync (Package)** as the startup project, choose **x64**, and press F5.
+
+From the command line:
+
+```powershell
+dotnet build TapSync/TapSync.csproj -p:Platform=x64
+```
+
+### Try it in two minutes
+1. Open **Live Heatmap** and click **Simulate gate taps**. A demo crowd of 260 people is added on first use.
+2. Watch zones fill, alerts appear and arrows show movement. Click a zone to see who's inside or to hold entries.
+3. After a minute or two, open **History → Replay the day** and drag the slider back.
+4. Open **History → Export peak report** to get the CSV.
+5. To try sync on one PC, see *Testing two copies on one PC* below.
+
+### Where things are saved
+Settings, floor plan pictures and zone layouts are saved in `%LocalAppData%\TapSync`. A hosted venue server keeps its data in `venue.json` inside its own data folder, which Settings → Venue server shows.
+
+Set the `TAPSYNC_DATA_DIR` environment variable to use a different folder. This is handy for running a second copy side by side.
+
+---
+
+## Projects in the solution
+
+| Project | What it is |
+|---------|-----------|
+| **TapSync** | The WinUI 3 desktop app. |
+| **TapSync (Package)** | MSIX packaging for the app. |
+| **TapSync.Core** | Shared models (`Event`, `Attendee`, `Credential`, `Zone`, `AccessLog`…), `VenueData` (the data and access rules), `VenueHistory` (replay and reports) and the sync types. Used by both the app and the server. |
+| **TapSync.Server** | The venue server: ASP.NET Core with a SignalR hub at `/sync`. The app hosts it in-process when you choose "Host". |
+| **TapSync.VenueServer** | A small console program that runs the venue server on its own. |
+| **TapSync.Shop** | A local demo of the TapSync hardware shop (Razor Pages, SQLite, optional Google sign-in). Not deployed. See [TapSync.Shop/README.md](TapSync.Shop/README.md). |
+
+```
+TapSync/
+├── TapSync/                  WinUI 3 app
+│   ├── Views/                Pages, settings sections, wall display window
+│   └── Services/             Settings, sync, simulator, crowd watch, NFC readers, CSV, browser
+├── TapSync.Core/
+│   ├── Models/               Data models
+│   ├── Services/             VenueData, VenueHistory
+│   └── Sync/                 SyncDelta, IVenueRemote, JSON context
+├── TapSync.Server/           VenueServer, VenueHost, VenueHub
+├── TapSync.VenueServer/      Standalone server program
+├── TapSync.Shop/             Hardware shop demo
+└── Tools/make-icons.ps1      Regenerates the app icons
+```
+
+### How a gate tap flows
+```
+NFC reader / simulator
+  └─▶ VenueData.RecordGateTap(attendee, zone, gate)
+        ├─ checks the zone's rules (category, opening hours, limit, on hold)
+        ├─ moves the attendee and writes an AccessLog (with from/to zone)
+        └─ raises GateTapped ─▶ heatmap, alerts, gate health, live feed
+```
+When connected to a venue server, `RecordGateTap` sends the tap to the server instead. The server decides, and every device receives the result through `GateTapped`.
+
+---
+
+## Testing two copies on one PC
+
+Run one copy as the host and a second as a device. Give each its own data folder:
+
+```powershell
+$env:TAPSYNC_DATA_DIR = "$env:TEMP\TapSyncA"; Start-Process ".\TapSync.exe"
+```
+
+```powershell
+$env:TAPSYNC_DATA_DIR = "$env:TEMP\TapSyncB"; Start-Process ".\TapSync.exe"
+```
+
+Set the first to **Host** and the second to **Connect** at `127.0.0.1:5180` with the host's venue key.
+
+---
+
+## Known limits
+- **Data on a single PC:** a standalone PC keeps event data in memory and starts from the sample event each time. Use a venue server to keep data.
+- **Replay before a demo crowd:** replay and reports are built from gate taps, so people added without a tap (the demo crowd, manual check-ins) count as present from the start. Holds aren't part of the replay.
+- **Peak report format:** the report is CSV only; there's no PDF yet.
+- **Linking wristbands:** the app can't yet link a wristband to an attendee by tapping it at a desk reader. For now, set the credential code to the chip ID.
+- **Sync encryption:** traffic between devices is not encrypted.
+- **Trimming:** it's off for Release builds, because the in-app ASP.NET Core server doesn't support it.
+
+## License
+MIT. See [LICENSE.txt](LICENSE.txt).

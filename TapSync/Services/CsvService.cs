@@ -41,6 +41,37 @@ namespace TapSync.Services
         }
 
         /// <summary>
+        /// The peak report: one row per zone with its busiest moment, entries, people turned away
+        /// and average stay, worked out from the access log.
+        /// </summary>
+        public static void ExportPeakReport(IEnumerable<ZoneReport> zones, string path)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine(string.Join(",", new[]
+            {
+                "Zone", "Limit", "PeakInside", "PeakTime", "PeakPercentOfLimit", "Entries",
+                "TurnedAway", "AverageStayMinutes", "VisitsCounted", "MainReasonTurnedAway"
+            }));
+            foreach (var z in zones)
+            {
+                sb.AppendLine(string.Join(",", new[]
+                {
+                    z.Zone,
+                    z.Limit > 0 ? z.Limit.ToString() : "",
+                    z.PeakInside.ToString(),
+                    z.PeakTime?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "",
+                    z.Limit > 0 ? Math.Round(100.0 * z.PeakInside / z.Limit).ToString() : "",
+                    z.Entries.ToString(),
+                    z.TurnedAway.ToString(),
+                    z.AverageStayMinutes?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "",
+                    z.Visits.ToString(),
+                    z.TopReason ?? ""
+                }.Select(Escape)));
+            }
+            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        }
+
+        /// <summary>
         /// Parses a CSV with at least FirstName, LastName and Email columns (any order, header required).
         /// Rows with problems are reported in <see cref="CsvImportResult.Errors"/> and left out.
         /// </summary>
@@ -96,7 +127,7 @@ namespace TapSync.Services
                     continue;
                 }
 
-                var matchedCategory = MockDataService.Categories
+                var matchedCategory = VenueData.Categories
                     .FirstOrDefault(c => c.Equals(attendee.Category, StringComparison.OrdinalIgnoreCase));
                 if (matchedCategory == null)
                 {
@@ -105,7 +136,7 @@ namespace TapSync.Services
                 }
                 attendee.Category = matchedCategory;
 
-                var matchedStatus = MockDataService.CheckInStatuses
+                var matchedStatus = VenueData.CheckInStatuses
                     .FirstOrDefault(s => s.Equals(Get(status).Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
                 if (matchedStatus != null)
                 {

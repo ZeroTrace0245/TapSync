@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Gate readers: listen to USB NFC readers and say which gate each one stands at. -->
+<UserControl
+    x:Class="TapSync.Views.GateReaderSettings"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="4">
+        <TextBlock Text="Gate readers" Style="{StaticResource SectionHeaderTextStyle}" />
+
+        <Border Style="{StaticResource SettingsCardStyle}">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xE957;" Style="{StaticResource SettingsIconStyle}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Use USB NFC readers" />
+                    <TextBlock Text="Wristbands held to a reader plugged into this PC count as gate taps, just like the simulator's. Works with PC/SC readers such as the ACR122U."
+                               Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ToggleSwitch x:Name="EnabledSwitch" Grid.Column="2" OnContent="On" OffContent="Off" MinWidth="0"
+                              AutomationProperties.Name="Use USB NFC readers" Toggled="EnabledSwitch_Toggled" />
+            </Grid>
+        </Border>
+
+        <StackPanel x:Name="ReadersPanel" Spacing="4" Visibility="Collapsed">
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE88E;" Style="{StaticResource SettingsIconStyle}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="Readers" />
+                            <TextBlock x:Name="StatusText" Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel x:Name="ReaderList" Margin="44,0,0,0" Spacing="8" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE8EC;" Style="{StaticResource SettingsIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="Last wristband read" />
+                        <TextBlock x:Name="LastReadText" Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap"
+                                   Text="None yet. Hold a wristband to a reader to test it." IsTextSelectionEnabled="True" />
+                        <TextBlock Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" Opacity="0.8"
+                                   Text="A wristband is matched to an attendee when their credential code is the wristband's chip ID (shown here when you tap it), with or without &quot;NFC-&quot; in front." />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

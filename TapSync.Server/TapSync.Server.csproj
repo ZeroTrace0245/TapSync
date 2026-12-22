@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The venue server, as a library: the TapSync app can host it from Settings, and
+    TapSync.VenueServer runs it on its own on a PC without the app. It holds the real copy of
+    the event's data, decides every gate tap and keeps every TapSync device in step over
+    SignalR, all on the venue's own network. No internet needed.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TapSync.Server</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\TapSync.Core\TapSync.Core.csproj" />
+  </ItemGroup>
+
+</Project>

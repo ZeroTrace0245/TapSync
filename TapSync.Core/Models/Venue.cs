@@ -23,6 +23,12 @@ namespace TapSync.Models
         public TimeSpan? OpenFrom { get; set; }
         public TimeSpan? OpenUntil { get; set; }
 
+        /// <summary>
+        /// Set from the heatmap when a zone is too full: its gates turn everyone away until
+        /// entries are resumed. People already inside can still leave.
+        /// </summary>
+        public bool EntriesHeld { get; set; }
+
         public bool HasTimeWindow => OpenFrom.HasValue && OpenUntil.HasValue;
 
         public bool IsOpenAt(TimeSpan time)
@@ -56,6 +62,7 @@ namespace TapSync.Models
     /// <summary>One entry in an attendee's credential history.</summary>
     public class CredentialEvent
     {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
         public string AttendeeId { get; set; } = string.Empty;
         public string Action { get; set; } = string.Empty; // Encoded, Verified, Verify failed, Revoked, Replaced
         public string CredentialCode { get; set; } = string.Empty;

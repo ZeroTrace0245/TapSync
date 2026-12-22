@@ -41,7 +41,22 @@ namespace TapSync
 
             _settings.SettingsChanged += Settings_Changed;
             RootGrid.ActualThemeChanged += (_, _) => ApplyOverlay();
-            Closed += (_, _) => _settings.SettingsChanged -= Settings_Changed;
+            Closed += (_, _) =>
+            {
+                _settings.SettingsChanged -= Settings_Changed;
+                VenueSyncService.Instance.SaveBeforeExit();
+                NfcReaderService.Instance.Stop();
+            };
+
+            // Host the venue server or connect to one, if Settings say so.
+            var sync = VenueSyncService.Instance;
+            sync.StateChanged += (_, _) => DispatcherQueue.TryEnqueue(ShowSyncStatus);
+            _ = sync.ApplySettingsAsync();
+
+            // Watch gates from the start, so a dead reader is noticed even before the heatmap is
+            // opened, and listen to USB NFC readers if they're switched on.
+            _ = CrowdWatchService.Instance;
+            NfcReaderService.Instance.ApplySettings();
 
             ApplySettings();
 
@@ -131,6 +146,26 @@ namespace TapSync
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+        /// <summary>The little pill in the title bar: whether this device is in step with the others.</summary>
+        private void ShowSyncStatus()
+        {
+            var sync = VenueSyncService.Instance;
+            SyncStatusButton.Visibility = sync.State == VenueSyncState.Off ? Visibility.Collapsed : Visibility.Visible;
+            int others = Math.Max(0, sync.DeviceCount - 1);
+            string devices = others == 0 ? "" : $" · {others} device{(others == 1 ? "" : "s")}";
+            (SyncStatusText.Text, var color) = sync.State switch
+            {
+                VenueSyncState.Connected => ((sync.HostedServer != null ? "Hosting venue server" : "In sync") + devices, Color.FromArgb(255, 34, 197, 94)),
+                VenueSyncState.Connecting => ("Connecting…", Color.FromArgb(255, 148, 163, 184)),
+                VenueSyncState.Offline => ("Offline, saving changes", Color.FromArgb(255, 245, 158, 11)),
+                _ => ("Not synced", Color.FromArgb(255, 239, 68, 68)),
+            };
+            SyncStatusDot.Fill = new SolidColorBrush(color);
+            ToolTipService.SetToolTip(SyncStatusButton, sync.StatusText);
+        }
+
+        private void SyncStatusButton_Click(object sender, RoutedEventArgs e) => NavigateTo("Settings");
 
         private void AppTitleBar_PaneToggleRequested(TitleBar sender, object args)
         {

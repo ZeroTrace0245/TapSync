@@ -65,6 +65,43 @@ namespace TapSync.Services
 
         /// <summary>How visible the floor plan picture is, 0 to 1.</summary>
         public double FloorPlanOpacity { get; set; } = 0.6;
+
+        /// <summary>Play a sound when the heatmap raises a crowd alert.</summary>
+        public bool HeatmapAlertSound { get; set; } = true;
+
+        /// <summary>Draw arrows on the heatmap showing where people are moving.</summary>
+        public bool HeatmapShowFlow { get; set; } = true;
+
+        /// <summary>Warn when a gate has had no taps for this many minutes while others are busy.</summary>
+        public int GateQuietMinutes { get; set; } = 15;
+
+        /// <summary>Listen for USB NFC readers (PC/SC) and turn their reads into gate taps.</summary>
+        public bool NfcReadersEnabled { get; set; }
+
+        /// <summary>Which gate each NFC reader stands at, by reader name. "@exit" marks an exit reader.</summary>
+        public Dictionary<string, string> ReaderGates { get; set; } = new();
+
+        /// <summary>
+        /// How this device works with other devices: "Off" (on its own), "Host" (runs the venue
+        /// server, and uses it) or "Connect" (uses a venue server somewhere else).
+        /// </summary>
+        public string VenueMode { get; set; } = VenueModes.Off;
+
+        /// <summary>The port the hosted venue server listens on.</summary>
+        public int VenueServerPort { get; set; } = 5180;
+
+        /// <summary>For "Connect": the venue server, e.g. http://192.168.1.20:5180.</summary>
+        public string? VenueServerAddress { get; set; }
+
+        /// <summary>For "Connect": the key the venue server shows.</summary>
+        public string? VenueKey { get; set; }
+    }
+
+    public static class VenueModes
+    {
+        public const string Off = "Off";
+        public const string Host = "Host";
+        public const string Connect = "Connect";
     }
 
     /// <summary>A zone's rectangle on the floor plan, as fractions (0 to 1) of the plan's width and height.</summary>

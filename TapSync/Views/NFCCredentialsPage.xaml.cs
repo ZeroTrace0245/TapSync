@@ -60,7 +60,7 @@ namespace TapSync.Views
     {
         private static readonly TimeSpan TapDelay = TimeSpan.FromSeconds(1.8);
 
-        private readonly MockDataService _data = MockDataService.GetInstance();
+        private readonly VenueData _data = VenueData.GetInstance();
         private string? _selectedId;
         private bool _busy;
 

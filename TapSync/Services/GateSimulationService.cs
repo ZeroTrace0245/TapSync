@@ -8,7 +8,7 @@ namespace TapSync.Services
 {
     /// <summary>
     /// Pretends to be the gate readers: every fraction of a second a few wristbands tap into
-    /// zones, get turned away, arrive or leave. It goes through <see cref="MockDataService.RecordGateTap"/>,
+    /// zones, get turned away, arrive or leave. It goes through <see cref="VenueData.RecordGateTap"/>,
     /// exactly like real readers will, so every page sees the same data.
     /// </summary>
     public sealed class GateSimulationService
@@ -16,7 +16,7 @@ namespace TapSync.Services
         private static GateSimulationService? _instance;
         public static GateSimulationService Instance => _instance ??= new GateSimulationService();
 
-        private readonly MockDataService _data = MockDataService.GetInstance();
+        private readonly VenueData _data = VenueData.GetInstance();
         private DispatcherQueueTimer? _timer;
         private readonly DateTime _started = DateTime.Now;
 

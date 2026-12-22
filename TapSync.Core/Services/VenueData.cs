@@ -1,33 +1,39 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using TapSync.Models;
+using TapSync.Sync;
 
 namespace TapSync.Services
 {
     /// <summary>
-    /// In-memory data store for the demo. Everything resets when the app restarts.
+    /// The venue's data: the event, attendees, wristbands, zones, staff and every gate tap, plus
+    /// the rules that decide who gets in. The app and the venue server both run this same code.
+    /// On its own it lives in memory and starts with sample data; connected to a venue server,
+    /// the server's copy is the real one and changes flow both ways (see the Sync section).
     /// Pages subscribe to <see cref="DataChanged"/> to refresh after edits elsewhere.
     /// </summary>
-    public class MockDataService
+    public class VenueData
     {
         public static readonly string[] Categories = { "General", "VIP", "Staff", "Press" };
         public static readonly string[] CheckInStatuses = { "Registered", "CheckedIn", "Departed" };
 
-        private static Event? _currentEvent;
-        private static readonly List<Attendee> _attendees = new();
-        private static readonly List<Credential> _credentials = new();
-        private static readonly List<AccessLog> _accessLogs = new();
-        private static readonly List<CredentialEvent> _credentialEvents = new();
-        private static readonly List<Zone> _zones = new();
-        private static readonly List<StaffMember> _staff = new();
-        private static readonly Dictionary<string, RollCallStatus> _rollCall = new();
+        private Event? _currentEvent;
+        private readonly List<Attendee> _attendees = new();
+        private readonly List<Credential> _credentials = new();
+        private readonly List<AccessLog> _accessLogs = new();
+        private readonly List<CredentialEvent> _credentialEvents = new();
+        private readonly List<Zone> _zones = new();
+        private readonly List<StaffMember> _staff = new();
+        private readonly Dictionary<string, RollCallStatus> _rollCall = new();
 
         public event EventHandler? DataChanged;
 
         public DateTime RollCallLastSynced { get; private set; } = DateTime.Now;
 
-        public MockDataService()
+        public VenueData()
         {
             InitializeMockData();
         }
@@ -115,7 +121,7 @@ namespace TapSync.Services
             }
         }
 
-        private static void SeedZones()
+        private void SeedZones()
         {
             _zones.Add(new Zone
             {
@@ -168,7 +174,7 @@ namespace TapSync.Services
             });
         }
 
-        private static void SeedStaff()
+        private void SeedStaff()
         {
             _staff.Add(new StaffMember { FullName = "Priya Fernando", Email = "priya.fernando@example.com", Role = StaffRoles.Organizer });
             _staff.Add(new StaffMember { FullName = "Kasun Perera", Email = "kasun.perera@example.com", Role = StaffRoles.Supervisor });
@@ -178,7 +184,7 @@ namespace TapSync.Services
 
         private static string NewId(string prefix) => $"{prefix}-{Guid.NewGuid().ToString()[..8]}";
 
-        private static Zone? PickZoneFor(string category)
+        private Zone? PickZoneFor(string category)
         {
             var allowed = _zones.Where(z => z.AllowedCategories.Contains(category)).ToList();
             return allowed.Count == 0 ? null : allowed[Random.Shared.Next(allowed.Count)];
@@ -391,7 +397,7 @@ namespace TapSync.Services
             return credential;
         }
 
-        private static Credential IssueCredential(Attendee attendee, DateTime when, string note)
+        private Credential IssueCredential(Attendee attendee, DateTime when, string note)
         {
             var credential = new Credential
             {
@@ -407,7 +413,7 @@ namespace TapSync.Services
             return credential;
         }
 
-        private static void AddCredentialEvent(string attendeeId, string action, string code, string note, DateTime when)
+        private void AddCredentialEvent(string attendeeId, string action, string code, string note, DateTime when)
         {
             _credentialEvents.Add(new CredentialEvent
             {
@@ -437,6 +443,14 @@ namespace TapSync.Services
         }
 
         public void UpdateZone(Zone zone) => RaiseChanged();
+
+        /// <summary>Stops (or lets back) new people into a zone; its gates deny taps while held.</summary>
+        public void SetEntriesHeld(Zone zone, bool held)
+        {
+            if (zone.EntriesHeld == held) return;
+            zone.EntriesHeld = held;
+            RaiseChanged();
+        }
 
         public void DeleteZone(string zoneId)
         {
@@ -468,6 +482,11 @@ namespace TapSync.Services
                 return (false, $"Denied: {zone.Name} is not open to {category} attendees.");
             }
 
+            if (zone.EntriesHeld)
+            {
+                return (false, $"Denied: entries to {zone.Name} are on hold.");
+            }
+
             if (zone.HasTimeWindow && !zone.IsOpenAt(time))
             {
                 return (false, $"Denied: {zone.Name} is only open {FormatTime(zone.OpenFrom!.Value)}–{FormatTime(zone.OpenUntil!.Value)}.");
@@ -490,7 +509,7 @@ namespace TapSync.Services
         /// <summary>Raised for every gate tap, allowed or denied. Always raised on the caller's thread.</summary>
         public event EventHandler<GateTap>? GateTapped;
 
-        private static readonly List<GateTap> _recentTaps = new();
+        private readonly List<GateTap> _recentTaps = new();
 
         /// <summary>The latest gate taps, newest first.</summary>
         public IReadOnlyList<GateTap> RecentTaps => _recentTaps;
@@ -503,6 +522,15 @@ namespace TapSync.Services
         {
             var (allowed, reason) = EvaluateAccess(zone, attendee.Category, DateTime.Now.TimeOfDay);
             var from = attendee.CheckInStatus == "CheckedIn" ? attendee.CurrentZone : null;
+
+            // Connected to a venue server: it decides, so two gates can't both let in the last
+            // person a zone has room for. The decision comes back to every device as a change.
+            if (Remote is { IsConnected: true } remote)
+            {
+                remote.SendTap(attendee.Id, zone.Id, gate);
+                return new GateTap(DateTime.Now, attendee, gate, from, zone.Name,
+                                   allowed ? GateTapKind.Entered : GateTapKind.Denied, reason.Replace("Denied: ", ""));
+            }
 
             if (allowed)
             {
@@ -522,6 +550,11 @@ namespace TapSync.Services
         public GateTap RecordExit(Attendee attendee, string gate)
         {
             var from = attendee.CurrentZone;
+            if (Remote is { IsConnected: true } remote)
+            {
+                remote.SendExit(attendee.Id, gate);
+                return new GateTap(DateTime.Now, attendee, gate, from, null, GateTapKind.Left, "Left the venue");
+            }
             attendee.CheckInStatus = "Departed";
             attendee.CurrentZone = null;
             return LogTap(attendee, gate, from, null, GateTapKind.Left, "Left the venue");
@@ -537,7 +570,10 @@ namespace TapSync.Services
                 Gate = gate,
                 AccessTime = DateTime.UtcNow,
                 Status = kind == GateTapKind.Denied ? "Denied" : "Allowed",
-                Reason = reason
+                Reason = reason,
+                Kind = kind.ToString(),
+                FromZone = from,
+                ToZone = to
             });
 
             var tap = new GateTap(DateTime.Now, attendee, gate, from, to, kind, reason);
@@ -740,11 +776,262 @@ namespace TapSync.Services
             };
         }
 
-        private static MockDataService? _instance;
+        // ------------------------------------------------------------ Sync
 
-        public static MockDataService GetInstance()
+        /// <summary>The venue server connection, when there is one. Gate taps go through it.</summary>
+        public IVenueRemote? Remote { get; set; }
+
+        /// <summary>What each entity looked like when last sent or received, as JSON, by sync key.</summary>
+        private readonly Dictionary<string, string> _baseline = new();
+
+        /// <summary>Everything, for a device that has just connected.</summary>
+        public SyncDelta Snapshot()
         {
-            return _instance ??= new MockDataService();
+            var delta = new SyncDelta
+            {
+                Full = true,
+                Event = _currentEvent,
+                Attendees = _attendees.ToList(),
+                Credentials = _credentials.ToList(),
+                Zones = _zones.ToList(),
+                Staff = _staff.ToList(),
+                AccessLogs = _accessLogs.ToList(),
+                CredentialEvents = _credentialEvents.ToList(),
+                RollCall = new Dictionary<string, RollCallStatus>(_rollCall),
+            };
+            return delta;
+        }
+
+        /// <summary>
+        /// What changed since the last call (or since <see cref="ResetBaseline"/>), found by
+        /// comparing every entity with how it looked then. Pages don't have to report their edits:
+        /// anything they changed shows up here.
+        /// </summary>
+        public SyncDelta TakeChanges()
+        {
+            var delta = new SyncDelta();
+            var seen = new HashSet<string>();
+
+            if (_currentEvent != null && Changed(SyncKeys.Event + _currentEvent.Id, _currentEvent, SyncJsonContext.Default.Event, seen))
+                delta.Event = _currentEvent;
+            foreach (var a in _attendees)
+                if (Changed(SyncKeys.Attendee + a.Id, a, SyncJsonContext.Default.Attendee, seen)) delta.Attendees.Add(a);
+            foreach (var c in _credentials)
+                if (Changed(SyncKeys.Credential + c.Id, c, SyncJsonContext.Default.Credential, seen)) delta.Credentials.Add(c);
+            foreach (var z in _zones)
+                if (Changed(SyncKeys.Zone + z.Id, z, SyncJsonContext.Default.Zone, seen)) delta.Zones.Add(z);
+            foreach (var m in _staff)
+                if (Changed(SyncKeys.Staff + m.Id, m, SyncJsonContext.Default.StaffMember, seen)) delta.Staff.Add(m);
+
+            // Logs and credential history are only ever added to, so knowing the Id is enough.
+            foreach (var l in _accessLogs)
+                if (Added(SyncKeys.AccessLog + l.Id, seen)) delta.AccessLogs.Add(l);
+            foreach (var e in _credentialEvents)
+                if (Added(SyncKeys.CredentialEvent + e.Id, seen)) delta.CredentialEvents.Add(e);
+            foreach (var (id, status) in _rollCall)
+            {
+                string key = SyncKeys.RollCall + id, value = status.ToString();
+                seen.Add(key);
+                if (!_baseline.TryGetValue(key, out var old) || old != value)
+                {
+                    _baseline[key] = value;
+                    delta.RollCall[id] = status;
+                }
+            }
+
+            foreach (var key in _baseline.Keys.Where(k => !seen.Contains(k)).ToList())
+            {
+                _baseline.Remove(key);
+                delta.Deleted.Add(key);
+            }
+            return delta;
+        }
+
+        /// <summary>Treat the current data as already in sync.</summary>
+        public void ResetBaseline()
+        {
+            _baseline.Clear();
+            TakeChanges();
+        }
+
+        private bool Changed<T>(string key, T entity, JsonTypeInfo<T> type, HashSet<string> seen)
+        {
+            seen.Add(key);
+            string json = JsonSerializer.Serialize(entity, type);
+            if (_baseline.TryGetValue(key, out var old) && old == json) return false;
+            _baseline[key] = json;
+            return true;
+        }
+
+        private bool Added(string key, HashSet<string> seen)
+        {
+            seen.Add(key);
+            if (_baseline.ContainsKey(key)) return false;
+            _baseline[key] = "";
+            return true;
+        }
+
+        /// <summary>
+        /// Takes in changes from another device. Existing records are updated in place, so pages
+        /// holding on to them see the new values. Gate taps in it are raised through <see cref="GateTapped"/>.
+        /// </summary>
+        /// <param name="markAsSynced">
+        /// True on a device: the changes came from the server, so don't send them back. False on
+        /// the server: they came from one device and still have to go out to all the others.
+        /// </param>
+        public void ApplyDelta(SyncDelta delta, bool markAsSynced = true)
+        {
+            if (delta.Event != null)
+            {
+                if (_currentEvent == null || _currentEvent.Id != delta.Event.Id) _currentEvent = delta.Event;
+                else Copy(delta.Event, _currentEvent);
+            }
+
+            Upsert(_attendees, delta.Attendees, a => a.Id, Copy);
+            Upsert(_credentials, delta.Credentials, c => c.Id, Copy);
+            Upsert(_zones, delta.Zones, z => z.Id, Copy);
+            Upsert(_staff, delta.Staff, m => m.Id, Copy);
+            Upsert(_accessLogs, delta.AccessLogs, l => l.Id, null);
+            Upsert(_credentialEvents, delta.CredentialEvents, e => e.Id, null);
+            foreach (var (id, status) in delta.RollCall) _rollCall[id] = status;
+
+            foreach (var key in delta.Deleted)
+            {
+                int colon = key.IndexOf(':');
+                if (colon < 0) continue;
+                string prefix = key[..(colon + 1)], id = key[(colon + 1)..];
+                switch (prefix)
+                {
+                    case SyncKeys.Attendee: _attendees.RemoveAll(a => a.Id == id); break;
+                    case SyncKeys.Credential: _credentials.RemoveAll(c => c.Id == id); break;
+                    case SyncKeys.Zone: _zones.RemoveAll(z => z.Id == id); break;
+                    case SyncKeys.Staff: _staff.RemoveAll(m => m.Id == id); break;
+                    case SyncKeys.AccessLog: _accessLogs.RemoveAll(l => l.Id == id); break;
+                    case SyncKeys.CredentialEvent: _credentialEvents.RemoveAll(e => e.Id == id); break;
+                    case SyncKeys.RollCall: _rollCall.Remove(id); break;
+                }
+            }
+
+            if (delta.Full)
+            {
+                Keep(_attendees, delta.Attendees, a => a.Id);
+                Keep(_credentials, delta.Credentials, c => c.Id);
+                Keep(_zones, delta.Zones, z => z.Id);
+                Keep(_staff, delta.Staff, m => m.Id);
+                Keep(_accessLogs, delta.AccessLogs, l => l.Id);
+                Keep(_credentialEvents, delta.CredentialEvents, e => e.Id);
+                foreach (var id in _rollCall.Keys.Where(k => !delta.RollCall.ContainsKey(k)).ToList()) _rollCall.Remove(id);
+                var ids = _attendees.Select(a => a.Id).ToHashSet();
+                _recentTaps.RemoveAll(t => !ids.Contains(t.Attendee.Id));
+                if (markAsSynced) ResetBaseline();
+            }
+            else if (markAsSynced)
+            {
+                // What we just received is what the server has: remember it as sent.
+                foreach (var key in delta.Deleted) _baseline.Remove(key);
+                var ignore = new HashSet<string>();
+                if (delta.Event != null) Changed(SyncKeys.Event + _currentEvent!.Id, _currentEvent, SyncJsonContext.Default.Event, ignore);
+                foreach (var a in delta.Attendees) Absorb(SyncKeys.Attendee + a.Id, _attendees.FirstOrDefault(x => x.Id == a.Id), SyncJsonContext.Default.Attendee);
+                foreach (var c in delta.Credentials) Absorb(SyncKeys.Credential + c.Id, _credentials.FirstOrDefault(x => x.Id == c.Id), SyncJsonContext.Default.Credential);
+                foreach (var z in delta.Zones) Absorb(SyncKeys.Zone + z.Id, _zones.FirstOrDefault(x => x.Id == z.Id), SyncJsonContext.Default.Zone);
+                foreach (var m in delta.Staff) Absorb(SyncKeys.Staff + m.Id, _staff.FirstOrDefault(x => x.Id == m.Id), SyncJsonContext.Default.StaffMember);
+                foreach (var l in delta.AccessLogs) _baseline[SyncKeys.AccessLog + l.Id] = "";
+                foreach (var e in delta.CredentialEvents) _baseline[SyncKeys.CredentialEvent + e.Id] = "";
+                foreach (var (id, status) in delta.RollCall) _baseline[SyncKeys.RollCall + id] = status.ToString();
+            }
+
+            // A gate tap only moves people; pages follow those through GateTapped, the same as
+            // for local taps, so don't make every page reload for each one.
+            var tapped = delta.Taps.Select(t => t.AttendeeId).ToHashSet();
+            bool onlyTaps = !delta.Full && delta.Taps.Count > 0 && delta.Event == null && delta.Credentials.Count == 0 &&
+                            delta.Zones.Count == 0 && delta.Staff.Count == 0 && delta.CredentialEvents.Count == 0 &&
+                            delta.RollCall.Count == 0 && delta.Deleted.Count == 0 &&
+                            delta.Attendees.All(a => tapped.Contains(a.Id));
+            if (!onlyTaps) RaiseChanged();
+
+            foreach (var t in delta.Taps)
+            {
+                var attendee = GetAttendee(t.AttendeeId);
+                if (attendee == null) continue;
+                var tap = new GateTap(t.Time, attendee, t.Gate, t.FromZone, t.ToZone, t.Kind, t.Reason);
+                _recentTaps.Insert(0, tap);
+                if (_recentTaps.Count > 50) _recentTaps.RemoveAt(_recentTaps.Count - 1);
+                GateTapped?.Invoke(this, tap);
+            }
+        }
+
+        public static SyncTap ToSyncTap(GateTap tap) =>
+            new(tap.Time, tap.Attendee.Id, tap.Gate, tap.FromZone, tap.ToZone, tap.Kind, tap.Reason);
+
+        private void Absorb<T>(string key, T? local, JsonTypeInfo<T> type) where T : class
+        {
+            if (local != null) _baseline[key] = JsonSerializer.Serialize(local, type);
+        }
+
+        private static void Upsert<T>(List<T> list, List<T> incoming, Func<T, string> id, Action<T, T>? copy)
+        {
+            if (incoming.Count == 0) return;
+            var byId = new Dictionary<string, T>();
+            foreach (var item in list) byId[id(item)] = item;
+            foreach (var item in incoming)
+            {
+                if (byId.TryGetValue(id(item), out var existing))
+                {
+                    copy?.Invoke(item, existing);
+                }
+                else
+                {
+                    list.Add(item);
+                    byId[id(item)] = item;
+                }
+            }
+        }
+
+        private static void Keep<T>(List<T> list, List<T> wanted, Func<T, string> id)
+        {
+            var ids = wanted.Select(id).ToHashSet();
+            list.RemoveAll(item => !ids.Contains(id(item)));
+        }
+
+        private static void Copy(Event from, Event to)
+        {
+            to.Name = from.Name; to.Venue = from.Venue; to.StartDate = from.StartDate; to.EndDate = from.EndDate;
+            to.TotalCapacity = from.TotalCapacity; to.Status = from.Status; to.CreatedAt = from.CreatedAt;
+        }
+
+        private static void Copy(Attendee from, Attendee to)
+        {
+            to.EventId = from.EventId; to.FirstName = from.FirstName; to.LastName = from.LastName; to.Email = from.Email;
+            to.Category = from.Category; to.CheckInStatus = from.CheckInStatus; to.CheckInTime = from.CheckInTime;
+            to.CredentialId = from.CredentialId; to.CurrentZone = from.CurrentZone; to.IsActive = from.IsActive;
+            to.CreatedAt = from.CreatedAt;
+        }
+
+        private static void Copy(Credential from, Credential to)
+        {
+            to.AttendeeId = from.AttendeeId; to.CredentialCode = from.CredentialCode; to.Status = from.Status;
+            to.IssuedAt = from.IssuedAt; to.RevokedAt = from.RevokedAt; to.RevocationReason = from.RevocationReason;
+        }
+
+        private static void Copy(Zone from, Zone to)
+        {
+            to.Name = from.Name; to.Description = from.Description; to.Gates = from.Gates;
+            to.AllowedCategories = from.AllowedCategories; to.MaxOccupancy = from.MaxOccupancy;
+            to.AllowReentry = from.AllowReentry; to.OpenFrom = from.OpenFrom; to.OpenUntil = from.OpenUntil;
+            to.EntriesHeld = from.EntriesHeld;
+        }
+
+        private static void Copy(StaffMember from, StaffMember to)
+        {
+            to.FullName = from.FullName; to.Email = from.Email; to.Role = from.Role; to.IsActive = from.IsActive;
+        }
+
+        /// <summary>This app's own copy. (A venue server hosted in the app keeps a separate one.)</summary>
+        private static VenueData? _instance;
+
+        public static VenueData GetInstance()
+        {
+            return _instance ??= new VenueData();
         }
     }
 }

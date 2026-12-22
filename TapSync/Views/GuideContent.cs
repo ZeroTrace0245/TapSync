@@ -92,7 +92,7 @@ namespace TapSync.Views
         /// <summary>What the demo data contains right now, e.g. "10 attendees, 5 zones and 4 staff accounts".</summary>
         public static string DemoDataSummary()
         {
-            var data = MockDataService.GetInstance();
+            var data = VenueData.GetInstance();
             var ev = data.GetCurrentEvent();
             return $"a sample event, {ev.Name}, with {data.GetTotalAttendees(ev.Id)} attendees, " +
                    $"{data.GetZones().Count} zones and {data.GetStaff().Count} staff accounts";
