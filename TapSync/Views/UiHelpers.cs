@@ -51,6 +51,32 @@ namespace TapSync.Views
             return local.Date == DateTime.Today ? $"Today {local:t}" : $"{local:d MMM}, {local:t}";
         }
 
+        private static bool _dialogOpen;
+
+        /// <summary>
+        /// Shows a dialog unless one is already open. WinUI allows only one at a time and throws
+        /// otherwise, which would close the app, for example on a quick double-tap of a button.
+        /// A dialog that can't be shown counts as cancelled.
+        /// </summary>
+        public static async Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog)
+        {
+            if (_dialogOpen) return ContentDialogResult.None;
+            _dialogOpen = true;
+            try
+            {
+                return await dialog.ShowAsync();
+            }
+            catch (System.Runtime.InteropServices.COMException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Couldn't show \"{dialog.Title}\": {ex.Message}");
+                return ContentDialogResult.None;
+            }
+            finally
+            {
+                _dialogOpen = false;
+            }
+        }
+
         public static async Task<bool> ConfirmAsync(XamlRoot root, string title, string message, string confirmText)
         {
             var dialog = new ContentDialog
@@ -63,7 +89,7 @@ namespace TapSync.Views
                 DefaultButton = ContentDialogButton.Close,
                 RequestedTheme = (root.Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Default
             };
-            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+            return await ShowDialogAsync(dialog) == ContentDialogResult.Primary;
         }
 
         /// <summary>Asks for a short line of text, e.g. a revocation reason. Returns null if cancelled.</summary>
@@ -88,7 +114,7 @@ namespace TapSync.Views
                     box.Focus(FocusState.Programmatic);
                 }
             };
-            return await dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text.Trim() : null;
+            return await ShowDialogAsync(dialog) == ContentDialogResult.Primary ? box.Text.Trim() : null;
         }
 
         /// <summary>
@@ -156,7 +182,7 @@ namespace TapSync.Views
                 args.Cancel = problem != null;
             };
 
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return null;
+            if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return null;
 
             var target = existing ?? new Attendee();
             target.FirstName = first.Text.Trim();

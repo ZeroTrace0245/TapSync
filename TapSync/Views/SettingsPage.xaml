@@ -296,6 +296,9 @@
             <!-- USB NFC readers, each assigned to a gate -->
             <local:GateReaderSettings />
 
+            <!-- Crowd alerts, quiet gates and evacuations to Teams, Slack, Discord, a webhook or email -->
+            <local:AlertSettings />
+
             <TextBlock Text="Browser" Style="{StaticResource SectionHeaderTextStyle}" />
 
             <InfoBar x:Name="BrowserInfoBar" IsOpen="False" Margin="0,0,0,4" />

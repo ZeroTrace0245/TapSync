@@ -477,6 +477,11 @@ namespace TapSync.Services
         /// <summary>Applies a zone's rules the same way a gate does.</summary>
         public (bool Allowed, string Reason) EvaluateAccess(Zone zone, string category, TimeSpan time)
         {
+            if (_currentEvent?.IsEvacuating == true)
+            {
+                return (false, "Denied: the venue is being evacuated.");
+            }
+
             if (!zone.AllowedCategories.Contains(category))
             {
                 return (false, $"Denied: {zone.Name} is not open to {category} attendees.");
@@ -660,6 +665,54 @@ namespace TapSync.Services
                 if (pick <= 0) return zone;
             }
             return zones[^1];
+        }
+
+        // ------------------------------------------------------------ Evacuation
+
+        public bool IsEvacuating => GetCurrentEvent().IsEvacuating;
+
+        /// <summary>
+        /// Starts an evacuation: every zone stops letting people in (taps out still work), and a
+        /// new roll call begins with everyone inside unaccounted. Through the venue server this
+        /// reaches every device, which all show the evacuation banner.
+        /// </summary>
+        public void StartEvacuation(string? message, string? startedBy)
+        {
+            var ev = GetCurrentEvent();
+            if (ev.IsEvacuating) return;
+
+            ev.EvacuationStartedAt = DateTime.UtcNow;
+            ev.EvacuationMessage = string.IsNullOrWhiteSpace(message) ? null : message.Trim();
+            ev.EvacuationStartedBy = startedBy;
+            ev.EvacuationHeldZones = _zones.Where(z => !z.EntriesHeld).Select(z => z.Id).ToList();
+            foreach (var zone in _zones) zone.EntriesHeld = true;
+
+            _rollCall.Clear();
+            RollCallLastSynced = DateTime.Now;
+            RaiseChanged();
+        }
+
+        /// <summary>Ends the evacuation and lets people into the zones it put on hold. Zones held before stay held.</summary>
+        public void EndEvacuation()
+        {
+            var ev = GetCurrentEvent();
+            if (!ev.IsEvacuating) return;
+
+            foreach (var zone in _zones.Where(z => ev.EvacuationHeldZones.Contains(z.Id))) zone.EntriesHeld = false;
+            ev.EvacuationStartedAt = null;
+            ev.EvacuationMessage = null;
+            ev.EvacuationStartedBy = null;
+            ev.EvacuationHeldZones = new();
+            RaiseChanged();
+        }
+
+        /// <summary>People who tapped out of the venue since the evacuation started.</summary>
+        public int CountLeftSinceEvacuation()
+        {
+            var ev = GetCurrentEvent();
+            if (ev.EvacuationStartedAt is not DateTime since) return 0;
+            return _accessLogs.Where(l => l.EventId == ev.Id && l.Kind == nameof(GateTapKind.Left) && l.AccessTime >= since)
+                              .Select(l => l.AttendeeId).Distinct().Count();
         }
 
         // ------------------------------------------------------------ Roll call
@@ -997,6 +1050,8 @@ namespace TapSync.Services
         {
             to.Name = from.Name; to.Venue = from.Venue; to.StartDate = from.StartDate; to.EndDate = from.EndDate;
             to.TotalCapacity = from.TotalCapacity; to.Status = from.Status; to.CreatedAt = from.CreatedAt;
+            to.EvacuationStartedAt = from.EvacuationStartedAt; to.EvacuationMessage = from.EvacuationMessage;
+            to.EvacuationStartedBy = from.EvacuationStartedBy; to.EvacuationHeldZones = from.EvacuationHeldZones.ToList();
         }
 
         private static void Copy(Attendee from, Attendee to)

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Alerts to phones: send crowd alerts, quiet gates and evacuations to Teams, Slack, Discord, a webhook or email. -->
+<UserControl
+    x:Class="TapSync.Views.AlertSettings"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="4">
+        <TextBlock Text="Alerts to phones" Style="{StaticResource SectionHeaderTextStyle}" />
+
+        <InfoBar x:Name="SenderBar" IsOpen="False" IsClosable="False" Severity="Informational"
+                 Title="Sent by the venue server's PC"
+                 Message="This PC is connected to a venue server, so alerts are sent by the PC hosting it. That way each alert arrives once, not once per device. Set up channels there." />
+
+        <!-- Where to send -->
+        <Border Style="{StaticResource SettingsCardStyle}">
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE8BD;" Style="{StaticResource SettingsIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Where to send" />
+                        <TextBlock Text="Post to a Teams, Slack or Discord channel the duty team has on their phones, any webhook, or email."
+                                   Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Click="AddChannel_Click" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE710;" FontSize="14" />
+                            <TextBlock Text="Add" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <StackPanel x:Name="ChannelList" Margin="44,0,0,0" Spacing="10" />
+                <TextBlock x:Name="NoChannelsText" Margin="44,0,0,0" Text="Nothing set up yet, so alerts only show on screen."
+                           Style="{StaticResource CaptionSecondaryTextStyle}" />
+            </StackPanel>
+        </Border>
+
+        <!-- What to send -->
+        <Border Style="{StaticResource SettingsCardStyle}">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xEA8F;" Style="{StaticResource SettingsIconStyle}" VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="What to send" />
+                    <TextBlock Text="The same alert isn't sent again for 10 minutes." Style="{StaticResource CaptionSecondaryTextStyle}" />
+                    <CheckBox x:Name="EvacuationCheck" Content="An evacuation starts or ends" Click="What_Click" Margin="0,6,0,0" />
+                    <CheckBox x:Name="ZoneFullCheck" Content="A zone is nearly full or full" Click="What_Click" />
+                    <CheckBox x:Name="FillingFastCheck" Content="A zone is filling fast (can be frequent)" Click="What_Click" />
+                    <CheckBox x:Name="GateQuietCheck" Content="A gate has gone quiet (its reader may be unplugged)" Click="What_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Email server -->
+        <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="60,12,16,16">
+            <Expander.Header>
+                <Grid ColumnSpacing="12" Padding="0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE715;" Style="{StaticResource SettingsIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Email server" />
+                        <TextBlock x:Name="SmtpSummary" Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Expander.Header>
+            <StackPanel Spacing="10">
+                <TextBlock Style="{StaticResource CaptionSecondaryTextStyle}" TextWrapping="Wrap"
+                           Text="Only needed for email channels. For Gmail or Outlook.com use an app password, not your normal one. The password is encrypted for your Windows account." />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="120" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="SmtpHostBox" Header="Server" PlaceholderText="smtp.example.com" />
+                    <NumberBox x:Name="SmtpPortBox" Grid.Column="1" Header="Port" Minimum="1" Maximum="65535" SpinButtonPlacementMode="Hidden" />
+                </Grid>
+                <CheckBox x:Name="SmtpSslCheck" Content="Use a secure connection (SSL/TLS)" />
+                <TextBox x:Name="SmtpUserBox" Header="User name" PlaceholderText="alerts@example.com" />
+                <PasswordBox x:Name="SmtpPasswordBox" Header="Password" />
+                <TextBox x:Name="SmtpFromBox" Header="Send from (optional)" PlaceholderText="Same as the user name" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button Content="Save email server" Style="{StaticResource AccentButtonStyle}" Click="SaveSmtp_Click" />
+                    <TextBlock x:Name="SmtpSavedText" VerticalAlignment="Center" Style="{StaticResource CaptionSecondaryTextStyle}" />
+                </StackPanel>
+            </StackPanel>
+        </Expander>
+
+        <!-- Recent -->
+        <Border x:Name="HistoryCard" Style="{StaticResource SettingsCardStyle}" Visibility="Collapsed">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xE81C;" Style="{StaticResource SettingsIconStyle}" VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="Recently sent" />
+                    <StackPanel x:Name="HistoryList" Spacing="4" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

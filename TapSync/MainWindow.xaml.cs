@@ -23,6 +23,7 @@ namespace TapSync
             ["NFCCredentials"] = typeof(NFCCredentialsPage),
             ["AccessRules"] = typeof(AccessRulesPage),
             ["RollCall"] = typeof(RollCallPage),
+            ["FindPerson"] = typeof(FindPersonPage),
             ["Browser"] = typeof(BrowserPage),
         };
 
@@ -56,6 +57,7 @@ namespace TapSync
             // Watch gates from the start, so a dead reader is noticed even before the heatmap is
             // opened, and listen to USB NFC readers if they're switched on.
             _ = CrowdWatchService.Instance;
+            _ = NotificationService.Instance; // sends alerts to phones, if set up
             NfcReaderService.Instance.ApplySettings();
 
             ApplySettings();

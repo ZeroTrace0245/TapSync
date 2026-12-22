@@ -29,6 +29,7 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
@@ -55,9 +56,12 @@
                 </TitleBar.RightHeader>
             </TitleBar>
 
+            <!-- Shown on every device while the venue is being evacuated -->
+            <views:EvacuationBanner Grid.Row="1" />
+
             <NavigationView
                 x:Name="NavView"
-                Grid.Row="1"
+                Grid.Row="2"
                 IsBackButtonVisible="Collapsed"
                 IsPaneToggleButtonVisible="False"
                 IsSettingsVisible="True"
@@ -111,6 +115,11 @@
                             <FontIcon Glyph="&#xE7BA;" />
                         </NavigationViewItem.Icon>
                     </NavigationViewItem>
+                    <NavigationViewItem Content="Find a person" Tag="FindPerson">
+                        <NavigationViewItem.Icon>
+                            <FontIcon Glyph="&#xE721;" />
+                        </NavigationViewItem.Icon>
+                    </NavigationViewItem>
 
                     <NavigationViewItemHeader Content="Tools" />
                     <NavigationViewItem Content="Browser" Tag="Browser">
@@ -125,7 +134,7 @@
 
             <!-- First-run welcome tour: dims the app and shows the guide card on top.
                  It sits below the title bar so the window can still be moved and closed. -->
-            <Grid x:Name="OnboardingOverlay" Grid.Row="1" Visibility="Collapsed" Background="#73000000">
+            <Grid x:Name="OnboardingOverlay" Grid.Row="2" Visibility="Collapsed" Background="#73000000">
                 <views:OnboardingView x:Name="Onboarding" Closed="Onboarding_Closed"
                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Grid>

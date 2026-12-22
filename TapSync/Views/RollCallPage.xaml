@@ -15,9 +15,19 @@
                         <TextBlock Text="Everyone checked in, grouped by the zone they were last seen in."
                                    Style="{StaticResource PageSubtitleTextStyle}" Margin="0" />
                     </StackPanel>
-                    <ToggleSwitch x:Name="EmergencyToggle" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="0"
-                                  Header="High-contrast emergency mode" OnContent="On" OffContent="Off"
-                                  Toggled="EmergencyToggle_Toggled" />
+                    <StackPanel Orientation="Horizontal" Spacing="24" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <ToggleSwitch x:Name="EmergencyToggle" VerticalAlignment="Center" MinWidth="0"
+                                      Header="High-contrast emergency mode" OnContent="On" OffContent="Off"
+                                      Toggled="EmergencyToggle_Toggled" />
+                        <Button x:Name="EvacuateButton" Click="EvacuateButton_Click" VerticalAlignment="Center"
+                                Background="#DC2626" Foreground="White" Padding="16,8"
+                                ToolTipService.ToolTip="Close every zone to new arrivals, start a fresh roll call and show an evacuation banner on every device">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE7BA;" FontSize="16" />
+                                <TextBlock x:Name="EvacuateText" Text="Start evacuation" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </Grid>
 
                 <!-- Counter banner -->

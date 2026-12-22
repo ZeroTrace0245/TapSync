@@ -187,6 +187,11 @@
 
             <InfoBar x:Name="HistoryInfoBar" IsOpen="False" IsClosable="True" />
 
+            <!-- Wall display only: the main window shows its own evacuation banner -->
+            <Border x:Name="WallEvacuationHost" Visibility="Collapsed" CornerRadius="8">
+                <local:EvacuationBanner IsWall="True" />
+            </Border>
+
             <!-- Crowd alerts -->
             <StackPanel x:Name="AlertsPanel" Spacing="8" />
 

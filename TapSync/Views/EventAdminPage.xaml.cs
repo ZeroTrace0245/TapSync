@@ -277,7 +277,7 @@ namespace TapSync.Views
                 args.Cancel = problem != null;
             };
 
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return null;
+            if (await UiHelpers.ShowDialogAsync(dialog) != ContentDialogResult.Primary) return null;
 
             var target = existing ?? new StaffMember();
             target.FullName = name.Text.Trim();

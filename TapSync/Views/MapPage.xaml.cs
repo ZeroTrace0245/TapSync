@@ -1124,7 +1124,8 @@ namespace TapSync.Views
                 bar.IsOpen = true;
             }
 
-            foreach (var zone in zones.Values.Where(z => z.EntriesHeld))
+            // During an evacuation every zone is on hold; the evacuation banner says so once.
+            foreach (var zone in zones.Values.Where(z => z.EntriesHeld && !_data.IsEvacuating))
             {
                 string key = "hold:" + zone.Name;
                 wanted.Add(key);
@@ -1381,6 +1382,7 @@ namespace TapSync.Views
             Toolbar.Visibility = Visibility.Collapsed;
             ListsGrid.Visibility = Visibility.Collapsed;
             WallClockPanel.Visibility = Visibility.Visible;
+            WallEvacuationHost.Visibility = Visibility.Visible;
             HeaderText.Text = _data.GetCurrentEvent().Name;
             SubtitleText.Text = "Live Heatmap · how full each zone is right now";
             PageStack.MaxWidth = double.PositiveInfinity;

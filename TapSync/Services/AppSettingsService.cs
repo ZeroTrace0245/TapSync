@@ -95,6 +95,67 @@ namespace TapSync.Services
 
         /// <summary>For "Connect": the key the venue server shows.</summary>
         public string? VenueKey { get; set; }
+
+        /// <summary>Where alerts go besides the screen: Teams, Slack, Discord, a webhook or email.</summary>
+        public List<AlertChannel> AlertChannels { get; set; } = new();
+
+        /// <summary>Send when a zone is nearly full (90%) or full.</summary>
+        public bool NotifyZoneFull { get; set; } = true;
+
+        /// <summary>Send when a zone is filling fast. Off by default: it can be chatty.</summary>
+        public bool NotifyFillingFast { get; set; }
+
+        /// <summary>Send when a gate has gone quiet (its reader may be unplugged).</summary>
+        public bool NotifyGateQuiet { get; set; } = true;
+
+        /// <summary>Send when an evacuation starts or ends.</summary>
+        public bool NotifyEvacuation { get; set; } = true;
+
+        /// <summary>The mail server used by email channels.</summary>
+        public SmtpSettings Smtp { get; set; } = new();
+    }
+
+    /// <summary>
+    /// One place alerts are sent. The webhook address or email recipients are kept encrypted for
+    /// the current Windows user (a webhook address is as good as a password).
+    /// </summary>
+    public sealed class AlertChannel
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+        /// <summary>See <see cref="AlertChannelKinds"/>.</summary>
+        public string Kind { get; set; } = AlertChannelKinds.Teams;
+
+        /// <summary>What the user called it, e.g. "Duty manager".</summary>
+        public string Name { get; set; } = "";
+
+        /// <summary>The webhook URL or the email addresses, encrypted with Windows DPAPI.</summary>
+        public string ProtectedTarget { get; set; } = "";
+
+        public bool Enabled { get; set; } = true;
+    }
+
+    public static class AlertChannelKinds
+    {
+        public const string Teams = "Teams";
+        public const string Slack = "Slack";
+        public const string Discord = "Discord";
+        public const string Webhook = "Webhook";
+        public const string Email = "Email";
+    }
+
+    public sealed class SmtpSettings
+    {
+        public string Host { get; set; } = "";
+        public int Port { get; set; } = 587;
+        public bool UseSsl { get; set; } = true;
+        public string UserName { get; set; } = "";
+
+        /// <summary>Encrypted with Windows DPAPI for the current user; never stored as plain text.</summary>
+        public string ProtectedPassword { get; set; } = "";
+
+        /// <summary>The sender address; defaults to the user name.</summary>
+        public string From { get; set; } = "";
     }
 
     public static class VenueModes

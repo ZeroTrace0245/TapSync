@@ -24,6 +24,24 @@ It's a native WinUI 3 app (Windows App SDK, .NET 10) with Mica and Acrylic, ligh
 - **Wall display:** a full-screen view for a big screen in the control room. It uses a second monitor if there is one.
 - **Simulator and demo crowd** to try it all without readers.
 
+### Safety
+- **Evacuation mode:** one button on **Emergency Roll Call** starts an evacuation, with an optional message such as "use the east exits".
+  - Every zone stops letting people in. People can still tap out.
+  - Roll call starts again with everyone inside marked unaccounted, and switches to high-contrast mode.
+  - A red banner appears on every synced device and the wall display. It shows the message, the time since it started, how many people are still unaccounted for, and how many have tapped out.
+  - Ending the evacuation reopens only the zones it closed. Zones you had already put on hold stay on hold.
+- **Find a person:** search by name, email or wristband code to see:
+  - which zone they're in now, or whether they've left or not arrived;
+  - their last tap;
+  - every gate they've been through today;
+  - their roll call status, which you can mark there.
+- **Alerts to phones:** in **Settings → Alerts to phones**, send alerts to a Microsoft Teams, Slack or Discord channel, any webhook, or email.
+  - **What can be sent:** an evacuation starting or ending, a zone nearly full or full, a zone filling fast, and a gate gone quiet.
+  - **Repeats:** the same alert isn't sent again within 10 minutes.
+  - **Checking a channel:** **Send test** tries a channel, and the section lists recent sends, including failures and why they failed.
+  - **Which PC sends:** when devices share a venue server, only the PC hosting it sends, so each alert arrives once.
+  - **Secrets:** webhook addresses and the email password are encrypted for your Windows account (DPAPI). Webhooks must use `https://`.
+
 ### Running the event
 | Page | What it's for |
 |------|---------------|
@@ -32,9 +50,10 @@ It's a native WinUI 3 app (Windows App SDK, .NET 10) with Mica and Acrylic, ligh
 | **Registration** | Attendee list with search and filters; CSV import and export (opens in Excel). |
 | **NFC Credentials** | Encode, verify, revoke and replace a wristband, with each attendee's credential history. |
 | **Access Rules** | Zones, their gates, who may enter, opening hours, occupancy limits and re-entry. Includes a "would this person get in?" tester. |
-| **Emergency Roll Call** | Everyone inside, grouped by zone, to mark as accounted for or missing. |
+| **Emergency Roll Call** | Everyone inside, grouped by zone, to mark as accounted for or missing. Starts and ends evacuations. |
+| **Find a person** | Where someone is, where they've been today and when they last tapped. |
 | **Browser** | A built-in browser with tabs (WebView2), with quick links to the TapSync Shop. |
-| **Settings** | Theme and background, the getting-started guide, venue server, gate readers, browser. |
+| **Settings** | Theme and background, the getting-started guide, venue server, gate readers, alerts to phones, browser. |
 
 ### Several devices: the venue server
 Every TapSync PC at the event can share one copy of the data. In **Settings → Venue server** choose:
@@ -92,7 +111,8 @@ dotnet build TapSync/TapSync.csproj -p:Platform=x64
 2. Watch zones fill, alerts appear and arrows show movement. Click a zone to see who's inside or to hold entries.
 3. After a minute or two, open **History → Replay the day** and drag the slider back.
 4. Open **History → Export peak report** to get the CSV.
-5. To try sync on one PC, see *Testing two copies on one PC* below.
+5. On **Emergency Roll Call**, click **Start evacuation**, then try **Find a person**. End it from the red banner.
+6. To try sync on one PC, see *Testing two copies on one PC* below.
 
 ### Where things are saved
 Settings, floor plan pictures and zone layouts are saved in `%LocalAppData%\TapSync`. A hosted venue server keeps its data in `venue.json` inside its own data folder, which Settings → Venue server shows.
@@ -161,6 +181,10 @@ Set the first to **Host** and the second to **Connect** at `127.0.0.1:5180` with
 - **Peak report format:** the report is CSV only; there's no PDF yet.
 - **Linking wristbands:** the app can't yet link a wristband to an attendee by tapping it at a desk reader. For now, set the credential code to the chip ID.
 - **Sync encryption:** traffic between devices is not encrypted.
+- **Alerts:**
+  - Alerts are sent from the PC itself, so it needs internet access.
+  - Email needs an SMTP server; for Gmail or Outlook.com use an app password.
+  - Text messages and push notifications go through Teams, Slack or Discord on the phone, or through an email-to-SMS gateway.
 - **Trimming:** it's off for Release builds, because the in-app ASP.NET Core server doesn't support it.
 
 ## License

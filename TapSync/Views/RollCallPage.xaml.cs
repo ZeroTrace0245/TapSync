@@ -57,6 +57,7 @@ namespace TapSync.Views
         private readonly VenueData _data = VenueData.GetInstance();
         private readonly DispatcherQueueTimer _clock;
         private string _filter = "All";
+        private bool _wasEvacuating;
 
         public RollCallPage()
         {
@@ -70,18 +71,47 @@ namespace TapSync.Views
             Loaded += (_, _) =>
             {
                 _data.DataChanged += Data_Changed;
+                _data.GateTapped += Data_GateTapped;
                 _clock.Start();
+                _wasEvacuating = _data.IsEvacuating;
+                if (_wasEvacuating) EmergencyToggle.IsOn = true;
                 ApplyEmergencyMode();
                 Refresh();
             };
             Unloaded += (_, _) =>
             {
                 _data.DataChanged -= Data_Changed;
+                _data.GateTapped -= Data_GateTapped;
                 _clock.Stop();
             };
         }
 
-        private void Data_Changed(object? sender, EventArgs e) => Refresh();
+        private bool _refreshQueued;
+
+        /// <summary>
+        /// Someone tapping out at a gate leaves the list, which matters most during an evacuation.
+        /// Taps can come several a second, so refresh at most twice a second.
+        /// </summary>
+        private void Data_GateTapped(object? sender, GateTap tap)
+        {
+            if (tap.Kind != GateTapKind.Left && tap.FromZone == tap.ToZone) return;
+            if (_refreshQueued) return;
+            _refreshQueued = true;
+            var timer = DispatcherQueue.CreateTimer();
+            timer.Interval = TimeSpan.FromMilliseconds(500);
+            timer.IsRepeating = false;
+            timer.Tick += (_, _) => { _refreshQueued = false; if (IsLoaded) Refresh(); };
+            timer.Start();
+        }
+
+        private void Data_Changed(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(() =>
+        {
+            // An evacuation started here or on another device: switch to the high-contrast view.
+            bool evacuating = _data.IsEvacuating;
+            if (evacuating && !_wasEvacuating) EmergencyToggle.IsOn = true;
+            _wasEvacuating = evacuating;
+            Refresh();
+        });
 
         private void Refresh()
         {
@@ -91,6 +121,10 @@ namespace TapSync.Views
             int accounted = statuses.Values.Count(s => s == RollCallStatus.AccountedFor);
             int missing = statuses.Values.Count(s => s == RollCallStatus.Missing);
             int unaccounted = inside.Count - accounted - missing;
+
+            bool evacuating = _data.IsEvacuating;
+            EvacuateText.Text = evacuating ? "End evacuation" : "Start evacuation";
+            EvacuateButton.Background = new SolidColorBrush(evacuating ? Color.FromArgb(255, 71, 85, 105) : Color.FromArgb(255, 220, 38, 38));
 
             UnaccountedNumber.Text = unaccounted.ToString();
             UnaccountedLabel.Text = unaccounted == 1 ? "person still unaccounted" : "people still unaccounted";
@@ -196,6 +230,52 @@ namespace TapSync.Views
             _data.SetRollCallStatus((string)args.SwipeControl.Tag, RollCallStatus.Missing);
 
         private void SyncButton_Click(object sender, RoutedEventArgs e) => _data.SyncRollCall();
+
+        // ------------------------------------------------------------ Evacuation
+
+        private async void EvacuateButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_data.IsEvacuating)
+            {
+                if (await UiHelpers.ConfirmAsync(XamlRoot, "End the evacuation?",
+                        "The banner goes away on every device and the zones the evacuation closed let people in again. " +
+                        "Zones that were already on hold stay on hold.", "End evacuation"))
+                {
+                    _data.EndEvacuation();
+                }
+                return;
+            }
+
+            var note = new TextBox
+            {
+                Header = "Message for every screen (optional)",
+                PlaceholderText = "e.g. Fire alarm. Use the east exits, not the lobby.",
+                MaxLength = 140
+            };
+            var content = new StackPanel { Spacing = 12, MaxWidth = 440 };
+            content.Children.Add(new TextBlock
+            {
+                TextWrapping = TextWrapping.Wrap,
+                Text = "Every zone stops letting people in, though people can still tap out. Roll call starts again with " +
+                       "everyone inside unaccounted. A red evacuation banner appears on every TapSync device and the wall display."
+            });
+            content.Children.Add(note);
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Start an evacuation?",
+                Content = content,
+                PrimaryButtonText = "Start evacuation",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Close
+            };
+            if (await UiHelpers.ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+
+            _data.StartEvacuation(note.Text, Environment.UserName);
+            EmergencyToggle.IsOn = true;
+            _filter = "All";
+        }
 
         private async void ResetButton_Click(object sender, RoutedEventArgs e)
         {
